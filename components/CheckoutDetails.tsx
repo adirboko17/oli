@@ -583,8 +583,8 @@ export default function CheckoutDetails({
                           <Field label="מיקוד" optional className="is-ltr" value={f.zip} onChange={set('zip')} inputMode="numeric" autoComplete="off" placeholder="—" />
                         </div>
                         <label className="ck-field">
-                          <span>הערות לשליח<span className="ck-field__opt"> (לא חובה)</span></span>
-                          <textarea className="ck-input ck-textarea" rows={2} value={f.notes} onChange={set('notes')} placeholder="קוד לבניין, כניסה, להשאיר ליד הדלת…" />
+                          <span>הערות לשליח או לצוות Oli<span className="ck-field__opt"> (לא חובה)</span></span>
+                          <textarea className="ck-input ck-textarea" rows={2} value={f.notes} onChange={set('notes')} placeholder="קוד לבניין, להשאיר ליד הדלת, או כל בקשה להזמנה…" />
                         </label>
                       </div>
                     ) : !digital ? (
@@ -612,8 +612,8 @@ export default function CheckoutDetails({
                       <Field label="מיקוד" optional className="is-ltr" value={f.zip} onChange={set('zip')} inputMode="numeric" placeholder="—" />
                     </div>
                     <label className="ck-field">
-                      <span>הערות לשליח<span className="ck-field__opt"> (לא חובה)</span></span>
-                      <textarea className="ck-input ck-textarea" rows={2} value={f.notes} onChange={set('notes')} placeholder="קוד לבניין, כניסה, להשאיר ליד הדלת…" />
+                      <span>הערות לשליח או לצוות Oli<span className="ck-field__opt"> (לא חובה)</span></span>
+                      <textarea className="ck-input ck-textarea" rows={2} value={f.notes} onChange={set('notes')} placeholder="קוד לבניין, להשאיר ליד הדלת, או כל בקשה להזמנה…" />
                     </label>
                   </div>
                 ) : (
