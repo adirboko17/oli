@@ -26,7 +26,11 @@ export function CatalogCard({ p }: { p: CatalogProduct }) {
           {comingSoon ? <ComingSoonMark /> : <ProductBadges product={p} />}
           {!comingSoon && soldOut ? <span style={soldOutMark}>אזל מהמלאי</span> : null}
         </ProductLink>
-        {comingSoon || customOnly || soldOut ? null : <Hx as="button" aria-label="הוספה לסל" onClick={() => add({ id: p.id, name: p.title, sub: productBlurb(p), price: giftAmounts[0] ?? p.price, image: src })} style={plus} hover={{ background: "#3A2826", color: "#FFFFFF" }}>
+        {comingSoon || customOnly || soldOut ? null : <Hx as="button" aria-label="הוספה לסל" onClick={() => add(giftAmounts.length
+          // A gift card goes in as a gift line, as on its product page, so checkout
+          // asks for the recipient's email and the card is issued and mailed.
+          ? { id: `${p.id}:gift:${giftAmounts[0]}`, name: p.title, sub: `כרטיס מתנה · ${fmt(giftAmounts[0])}`, price: giftAmounts[0], image: src }
+          : { id: p.id, name: p.title, sub: productBlurb(p), price: p.price, image: src })} style={plus} hover={{ background: "#3A2826", color: "#FFFFFF" }}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
         </Hx>}
       </div>
