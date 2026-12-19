@@ -56,6 +56,14 @@ function isoDay(date: Date) {
   return `${date.getFullYear()}-${month}-${day}`;
 }
 
+function birthDateBounds() {
+  const now = new Date();
+  return {
+    earliest: isoDay(new Date(now.getFullYear() - 8, now.getMonth(), now.getDate())),
+    latest: isoDay(new Date(now.getFullYear() + 1, now.getMonth(), now.getDate())),
+  };
+}
+
 function birthFace(iso: string) {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
   if (!match) return "";
@@ -122,8 +130,7 @@ function HeardSelect({ value, onChange }: { value: string; onChange: (value: str
 }
 
 function BirthDateField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
-  const today = isoDay(new Date());
-  const earliest = isoDay(new Date(new Date().getFullYear() - 8, new Date().getMonth(), new Date().getDate()));
+  const { earliest, latest } = birthDateBounds();
   const shown = birthFace(value);
   return (
     <label className="ck-field">
@@ -140,7 +147,7 @@ function BirthDateField({ value, onChange }: { value: string; onChange: (value: 
           aria-label="תאריך לידה של הבייבי"
           value={value}
           min={earliest}
-          max={today}
+          max={latest}
           onChange={(e) => onChange(e.target.value)}
           onClick={(e) => {
             try { e.currentTarget.showPicker(); } catch { /* the browser still opens the calendar from the field */ }
@@ -445,7 +452,13 @@ export default function CheckoutDetails({
     if (!digital && !selected) { setErr('בחרי אפשרות משלוח'); return; }
     if (quoting || !quote) { setErr(quoteMsg || 'הסכום לתשלום עדיין לא מוכן'); return; }
     if (gift && !giftReady) { setErr(giftNeedsEmail ? 'נא למלא שם, מייל, טלפון וברכה של מי שמקבלת את המתנה' : 'נא למלא שם, טלפון וברכה של מי שמקבלת את המתנה'); return; }
-    if (about.babyBirth && (about.babyBirth > isoDay(new Date()) || !/^\d{4}-\d{2}-\d{2}$/.test(about.babyBirth))) { setErr('תאריך הלידה צריך להיות היום או תאריך שעבר'); return; }
+    if (about.babyBirth) {
+      const bounds = birthDateBounds();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(about.babyBirth) || about.babyBirth < bounds.earliest || about.babyBirth > bounds.latest) {
+        setErr('אפשר לבחור תאריך לידה מהעבר או עד שנה קדימה');
+        return;
+      }
+    }
     if (!weekOk) { setErr('שבוע הריון צריך להיות בין 1 ל־42'); return; }
     if (!valid) { setErr('נא למלא את כל השדות ולאשר את התקנון'); return; }
     setBusy(true);

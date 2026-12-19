@@ -34,6 +34,7 @@ export async function POST(request: Request) {
   const city = typeof body?.city === "string" ? body.city.trim() : "";
   const street = typeof body?.street === "string" ? body.street.trim() : "";
   const zip = typeof body?.zip === "string" ? body.zip.trim() : "";
+  const notes = typeof body?.notes === "string" ? body.notes.trim().slice(0, 2000) : "";
   const rawItems = Array.isArray(body?.items) ? body.items : [];
   const recipient = giftRecipient(body?.gift);
   if (!name || !PHONE_RE.test(phone) || !EMAIL_RE.test(email)) {
@@ -124,6 +125,12 @@ export async function POST(request: Request) {
     street,
     city,
     zip,
+    notes,
+    pregnancyWeek,
+    babyBirth,
+    heard,
+    heardDetail,
+    marketingConsent,
     shippingName: digital ? "" : (choice?.name ?? ""),
     code: payCode,
     giftCode,

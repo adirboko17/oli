@@ -628,6 +628,12 @@ export type PaymentBeginInput = {
   street: string;
   city: string;
   zip: string;
+  notes: string;
+  pregnancyWeek: number | null;
+  babyBirth: string;
+  heard: string;
+  heardDetail: string;
+  marketingConsent: boolean;
   shippingName: string;
   code: string;
   giftCode: string;
@@ -652,6 +658,12 @@ export async function beginPayment(hostHeader: string | null, input: PaymentBegi
     customer_street: input.street,
     customer_city: input.city,
     customer_zip: input.zip,
+    customer_note: input.notes,
+    pregnancy_week: input.pregnancyWeek,
+    baby_birth: input.babyBirth || null,
+    heard: input.heard,
+    heard_detail: input.heardDetail,
+    marketing_consent: input.marketingConsent,
     shipping_name: input.shippingName,
     code: input.code,
     gift_code: input.giftCode,
