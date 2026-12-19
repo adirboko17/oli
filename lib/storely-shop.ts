@@ -483,6 +483,40 @@ export async function submitPopupLead(input: {
   return { ok: true as const, ...(coupon ? { coupon } : {}) };
 }
 
+export async function submitStoreQuiz(input: {
+  hostHeader: string | null;
+  email: string;
+  name: string;
+  phone: string;
+  answers: { questionId: string; choiceId: string }[];
+  consent: boolean;
+  details: {
+    products: { title: string; path: string }[];
+    answers: { question: string; answer: string }[];
+    pregnancyWeek: number | null;
+  };
+}) {
+  const hostname = await storefrontHost(input.hostHeader);
+  const env = storelyEnv();
+  if (!env || !hostname) return { ok: false as const, reason: "החנות לא מחוברת" };
+  const { record, responseOk } = await storelyRpc("submit_store_quiz", {
+    tracking_key: env.trackingKey,
+    hostname,
+    email: input.email,
+    person_name: input.name,
+    phone: input.phone,
+    answers: input.answers,
+    marketing_consent: input.consent,
+    sms_consent: input.consent,
+    details: input.details,
+  });
+  if (!responseOk || record?.ok !== true) {
+    const reason = typeof record?.reason === "string" ? record.reason : "לא הצלחנו לשמור";
+    return { ok: false as const, reason };
+  }
+  return { ok: true as const };
+}
+
 const CHECKOUT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function textField(value: unknown) {

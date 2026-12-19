@@ -100,6 +100,8 @@
 .pq-cta.is-dim { opacity:.5; }
 .pq-cta:not(.is-dim):hover { background:#A85A3A; }
 .pq-legal { font-size:12px; line-height:1.5; color:#8A6C64; text-align:center; }
+.pq-consent { display:flex; align-items:flex-start; gap:10px; font-size:13px; line-height:1.5; color:#5A4440; cursor:pointer; }
+.pq-consent input { width:18px; height:18px; margin:1px 0 0; flex-shrink:0; accent-color:#3A2826; cursor:pointer; }
 
 /* Done screen */
 .pq-code { height:60px; border:1.5px dashed #A85A3A; border-radius:16px; background:#F8EFE9; display:flex; align-items:center; justify-content:space-between; padding:0 20px; font-family:inherit; color:#3A2826; cursor:pointer; }

@@ -5,7 +5,7 @@ import { WEEK_MAX, WEEK_MIN, weekToTrimester } from './quiz';
 import './PromoQuiz.css';
 
 export type QuizProduct = { id: string; name: string; sub: string; priceLabel: string; image: string; href: string };
-export type QuizLead = { name: string; phone: string; email: string; answers: QuizAnswer[]; recommended: string[]; pregnancyWeek?: number | null };
+export type QuizLead = { name: string; phone: string; email: string; answers: QuizAnswer[]; recommended: string[]; pregnancyWeek?: number | null; consent: boolean };
 
 type Props = {
   open: boolean;
@@ -59,6 +59,7 @@ export default function PromoQuiz({ open, onClose, onSubmit, getProduct, onAddTo
   const [week, setWeek] = useState(20);
   const [weekSet, setWeekSet] = useState(false);
   const [form, setForm] = useState({ name: '', phone: '', email: '' });
+  const [consent, setConsent] = useState(false);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [code, setCode] = useState('');
@@ -103,7 +104,7 @@ export default function PromoQuiz({ open, onClose, onSubmit, getProduct, onAddTo
     setBusy(true);
     try {
       const usedWeek = weekSet && stack.some(id => quiz.questions.find(item => item.id === id)?.week);
-      const result = await onSubmit({ name: form.name, phone: form.phone.replace(/\D/g, ''), email: form.email, answers, recommended: recIds, pregnancyWeek: usedWeek ? week : null });
+      const result = await onSubmit({ name: form.name, phone: form.phone.replace(/\D/g, ''), email: form.email, answers, recommended: recIds, pregnancyWeek: usedWeek ? week : null, consent });
       setCode(result.code);
       setStack(prev => [...prev.filter(id => id !== 'done'), 'done']);
     } catch { setErr('משהו השתבש, נסי שוב'); }
@@ -176,9 +177,13 @@ export default function PromoQuiz({ open, onClose, onSubmit, getProduct, onAddTo
                     <input className="pq-input" value={form.name} onChange={event => { setForm({ ...form, name: event.target.value }); setErr(''); }} autoComplete="name" placeholder="שם מלא" />
                     <input className="pq-input is-ltr" value={form.phone} onChange={event => { setForm({ ...form, phone: event.target.value }); setErr(''); }} type="tel" inputMode="numeric" autoComplete="tel" placeholder="מספר טלפון" />
                     <input className="pq-input is-ltr" value={form.email} onChange={event => { setForm({ ...form, email: event.target.value }); setErr(''); }} type="email" autoComplete="email" placeholder="אימייל" />
+                    <label className="pq-consent">
+                      <input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)} />
+                      <span>אני מאשרת לקבל מ-Oli עדכונים והטבות במייל וב-SMS. אפשר להסיר בכל עת.</span>
+                    </label>
                     {err && <span className="pq-err">{err}</span>}
                     <button className={`pq-cta${ok ? '' : ' is-dim'}`} onClick={submit} disabled={busy}>{busy ? 'רגע…' : quiz.submitLabel}</button>
-                    {quiz.legal ? <span className="pq-legal">{quiz.legal}</span> : null}
+                    <span className="pq-legal">הקוד נשלח אלייך גם בלי לסמן את האישור.</span>
                   </div>
                 )}
               </div>

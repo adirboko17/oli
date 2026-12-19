@@ -1,12 +1,14 @@
 import { NextResponse } from "next/server";
-import { builtinQuizFlow, quizRecommendation, type QuizAnswer } from "@/lib/shop-quiz";
-import { issuePromoLead } from "@/lib/promo-leads";
-import { loadShopQuiz } from "@/lib/storely-shop";
+import { loadPublicCatalog } from "@/lib/catalog";
+import { productHref } from "@/lib/catalog-model";
+import { builtinQuizFlow, quizRecommendation, type QuizAnswer, type QuizFlow } from "@/lib/shop-quiz";
+import { loadShopQuiz, submitStoreQuiz } from "@/lib/storely-shop";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_RE = /^05\d{8}$/;
 const WINDOW_MS = 10 * 60 * 1000;
 const MAX_HITS = 8;
+const QUIZ_CODE = "OLI5";
 const hits = new Map<string, { count: number; start: number }>();
 
 function text(value: unknown, max: number) {
@@ -28,6 +30,23 @@ function answersOf(value: unknown): QuizAnswer[] {
   return answers;
 }
 
+function answerLabels(flow: QuizFlow, answers: QuizAnswer[]) {
+  return answers.flatMap((answer) => {
+    const question = flow.questions.find((item) => item.id === answer.questionId);
+    const choice = question?.choices.find((item) => item.id === answer.choiceId);
+    return question && choice ? [{ question: question.title, answer: choice.label }] : [];
+  });
+}
+
+async function productLinks(ids: string[]) {
+  const catalog = await loadPublicCatalog().catch(() => null);
+  if (!catalog || catalog.status !== "ready") return [];
+  return ids.flatMap((id) => {
+    const product = catalog.catalog.products.find((item) => item.id === id || item.handle === id);
+    return product ? [{ title: product.title, path: productHref(product) }] : [];
+  });
+}
+
 function limited(ip: string) {
   const now = Date.now();
   const row = hits.get(ip);
@@ -47,6 +66,7 @@ export async function POST(request: Request) {
   const name = text(body?.name, 80);
   const phone = text(body?.phone, 20).replace(/\D/g, "");
   const email = text(body?.email, 120).toLowerCase();
+  const consent = body?.consent === true;
   const answers = answersOf(body?.answers);
   const weekValue = Number(body?.pregnancyWeek);
   const pregnancyWeek = Number.isInteger(weekValue) && weekValue >= 1 && weekValue <= 42 ? weekValue : null;
@@ -56,18 +76,20 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, error: "fields" }, { status: 400 });
   }
 
-  const code = await issuePromoLead({
+  const saved = await submitStoreQuiz({
+    hostHeader: request.headers.get("host"),
+    email,
     name,
     phone,
-    email,
-    a1: answers[0]?.choiceId ?? "",
-    a2: answers[1]?.choiceId ?? "",
-    a3: answers[2]?.choiceId ?? "",
-    path: answers,
-    pregnancyWeek,
-    recommended,
+    answers,
+    consent,
+    details: {
+      products: await productLinks(recommended),
+      answers: answerLabels(flow, answers),
+      pregnancyWeek,
+    },
   });
-  if (!code) return NextResponse.json({ ok: false, error: "used" }, { status: 409 });
+  if (!saved.ok) console.error("quiz lead was not saved in Storely:", saved.reason);
 
   const key = process.env.RESEND_API_KEY;
   if (key) {
@@ -79,10 +101,10 @@ export async function POST(request: Request) {
         to: [email],
         reply_to: "info@olisafecare.com",
         subject: "הקוד שלך ל-5% הנחה ב-Oli",
-        text: `היי ${name},\nהקוד שלך להנחה של 5% על ההזמנה הראשונה: ${code}\nמזינים אותו בקופה.\n`,
+        text: `היי ${name},\nהקוד שלך להנחה של 5% על ההזמנה הראשונה: ${QUIZ_CODE}\nמזינים אותו בקופה.\n`,
       }),
     }).catch(() => null);
   }
 
-  return NextResponse.json({ ok: true, code });
+  return NextResponse.json({ ok: true, code: QUIZ_CODE });
 }
