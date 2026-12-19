@@ -3,7 +3,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "node scripts/patch-next-client-manifest.mjs && next build",
+    "postinstall": "node scripts/patch-next-client-manifest.mjs",
     "start": "next start"
   },
   "dependencies": {

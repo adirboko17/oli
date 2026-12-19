@@ -1,0 +1,17 @@
+
+> dev
+> next dev --port 3002
+
+   ▲ Next.js 15.5.27
+   - Local:        http://localhost:3002
+   - Network:      http://169.254.83.107:3002
+   - Environments: .env.local
+
+ ✓ Starting...
+ ✓ Ready in 2.6s
+ ✓ Compiled /middleware in 406ms (179 modules)
+ ○ Compiling /checkout ...
+ ✓ Compiled /checkout in 2.6s (874 modules)
+ GET /checkout 200 in 5916ms
+ GET /checkout 200 in 2491ms
+ ✓ Compiled in 171ms (277 modules)
