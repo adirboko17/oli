@@ -6,6 +6,7 @@ import { useSite } from "@/components/site";
 import { readUser, saveOrder } from "@/lib/account-session";
 import { FF, fmt } from "@/lib/format";
 import { isGiftLineId } from "@/lib/shipping";
+import { metaTrack } from "@/lib/meta-pixel";
 
 type Issued = { code: string; amount: number };
 
@@ -72,6 +73,7 @@ export function PaymentReturn() {
           issued?: Issued[];
           emailed?: boolean;
           giftName?: string;
+          metaEventId?: string;
           reason?: string;
         } | null;
         const number = body?.orderNumber == null ? "" : String(body.orderNumber).trim();
@@ -80,6 +82,9 @@ export function PaymentReturn() {
           return;
         }
         const physical = cart.some((item) => !isGiftLineId(item.id));
+        if (typeof body.metaEventId === "string") {
+          metaTrack("Purchase", { value: moneyOf(body.total), contentIds: cart.map((item) => item.id), numItems: cart.reduce((sum, item) => sum + item.qty, 0) }, { eventId: body.metaEventId, browserOnly: true });
+        }
         const account = readUser();
         if (account && cart.length) {
           saveOrder(account.phone, {

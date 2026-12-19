@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import CheckoutDetails, { type CheckoutPayload } from "@/components/CheckoutDetails";
 import { useSite } from "@/components/site";
 import { readUser, saveOrder, useOliUser } from "@/lib/account-session";
-import { catalogLineSale } from "@/lib/catalog-model";
+import { catalogLineSale, findCartProduct } from "@/lib/catalog-model";
+import { metaTrack } from "@/lib/meta-pixel";
 import { FF, fmt } from "@/lib/format";
 import { oliminiBundleOffer } from "@/lib/olimini-kits";
 import { isGiftLineId, isPickupZone, type ShippingChoice } from "@/lib/shipping";
@@ -54,6 +55,17 @@ export function CheckoutView({ shippingMethods, currency, recovered = null }: { 
       qty: line.qty,
     })));
   }, [recovered, site]);
+
+  const initiated = useRef(false);
+  useEffect(() => {
+    if (initiated.current || !items.length) return;
+    initiated.current = true;
+    metaTrack("InitiateCheckout", {
+      value: items.reduce((sum, item) => sum + item.price * item.qty, 0),
+      contentIds: items.map((item) => findCartProduct(site.products, item.id)?.id ?? item.id),
+      numItems: items.reduce((sum, item) => sum + item.qty, 0),
+    });
+  }, [items, site.products]);
 
   const profile = useMemo(() => (
     user

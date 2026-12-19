@@ -15,6 +15,7 @@ import { usePathname } from "next/navigation";
 import type { OliEvent } from "@/components/events/events";
 import { cappedCartQty, catalogLinePrice, findCartProduct, productSoldOut, type CatalogCollection, type CatalogProduct } from "@/lib/catalog-model";
 import { trackAddToCart } from "@/lib/storely-actions";
+import { metaTrack } from "@/lib/meta-pixel";
 
 export type CartItem = {
   id: string;
@@ -244,6 +245,7 @@ export function SiteProvider({ children, products, collections, events, storeNam
       setMenu(false);
     }
     void trackAddToCart();
+    metaTrack("AddToCart", { value: item.price * (allowed - existing), contentIds: [product?.id ?? item.id], numItems: allowed - existing });
   }, [items, products]);
 
   const setQty = useCallback((id: string, d: number) => {
@@ -254,7 +256,11 @@ export function SiteProvider({ children, products, collections, events, storeNam
       const product = findCartProduct(products, id);
       return { ...line, qty: Math.max(line.qty, cappedCartQty(product, id, next)) };
     }).filter((line) => line.qty > 0));
-    if (d > 0) void trackAddToCart();
+    if (d > 0) {
+      void trackAddToCart();
+      const price = catalogLinePrice(products, id);
+      metaTrack("AddToCart", { value: price == null ? undefined : price * d, contentIds: [findCartProduct(products, id)?.id ?? id], numItems: d });
+    }
   }, [products]);
 
   const replaceCart = useCallback((next: CartItem[]) => {

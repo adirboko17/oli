@@ -2,7 +2,9 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { finishPaidCheckout } from "@/lib/checkout-finish";
 import { CHECKOUT_COOKIE, readPendingCheckout } from "@/lib/checkout-pending";
-import { completePayment } from "@/lib/storely-shop";
+import { clientIp } from "@/lib/meta-events";
+import { VISITOR_COOKIE } from "@/lib/storely";
+import { completePayment, recordMetaEvent } from "@/lib/storely-shop";
 
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
@@ -26,7 +28,25 @@ export async function POST(request: Request) {
       })
     : false;
 
+  const metaEventId = `Purchase.order-${String(result.orderNumber).replace(/[^A-Za-z0-9_.:-]/g, "")}`;
+  const origin = request.headers.get("origin") || `https://${request.headers.get("host") ?? ""}`;
+  await recordMetaEvent({
+    hostHeader: request.headers.get("host"),
+    eventName: "Purchase",
+    eventId: metaEventId,
+    url: `${origin}/checkout/return`,
+    ip: clientIp(request.headers),
+    userAgent: request.headers.get("user-agent") ?? "",
+    fbp: jar.get("_fbp")?.value ?? "",
+    fbc: jar.get("_fbc")?.value ?? "",
+    externalId: result.visitorKey || jar.get(VISITOR_COOKIE)?.value || "",
+    value: result.total,
+    email: result.email || pending?.email || "",
+    firstName: pending?.name || "",
+  }).catch(() => false);
+
   const response = NextResponse.json({
+    metaEventId,
     ok: true,
     orderNumber: result.orderNumber,
     total: result.total,

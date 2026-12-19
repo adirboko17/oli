@@ -17,6 +17,7 @@ import { useSite } from "@/components/site";
 import { FirstOrderLine } from "@/components/final/FooterAndPromo";
 import { usePromoGate } from "@/components/promo/promo-gate";
 import { useOliUser } from "@/lib/account-session";
+import { metaTrack } from "@/lib/meta-pixel";
 
 export function ProductView({ product, related, initialGiftAmount }: { product: CatalogProduct; related: CatalogProduct[]; initialGiftAmount?: string }) {
   const { wide, headerH, add, items, products, collections } = useSite();
@@ -75,6 +76,10 @@ export function ProductView({ product, related, initialGiftAmount }: { product: 
   const fewStories = !phone && stories.length > 0 && stories.length <= 3;
   const visibleReviews = phone || showAllReviews || more.length <= 6 ? more : more.slice(0, 6);
   const hiddenReviews = more.length - visibleReviews.length;
+
+  useEffect(() => {
+    metaTrack("ViewContent", { value: unit, contentIds: [product.id] });
+  }, [product.id, unit]);
 
   useEffect(() => {
     thumbsRef.current?.querySelector<HTMLElement>(`[data-i="${thumb}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });

@@ -6,6 +6,7 @@ import { parseShopQuiz } from "@/lib/shop-quiz";
 import { parseShopPopups } from "@/lib/store-popups";
 import { requestHostname, storefrontHostname } from "@/lib/storely";
 import type { ShippingChoice } from "@/lib/shipping";
+import { META_EVENTS, type MetaEventName, type MetaPixelConfig } from "@/lib/meta-events";
 
 export type StoreLine = { variantId: string; quantity: number; bundle?: boolean; bundleQty?: number };
 
@@ -144,9 +145,10 @@ const readShopContent = unstable_cache(
   async (hostname: string) => {
     const { record, responseOk } = await shopRecord(hostname);
     if (!responseOk || record?.ok !== true) throw new Error("Storely shop unavailable");
-    return { popups: record.popups ?? [], posts: Array.isArray(record.posts) ? record.posts : [], quiz: record.quiz ?? null };
+    const tracking = readRecord(record.tracking);
+    return { popups: record.popups ?? [], posts: Array.isArray(record.posts) ? record.posts : [], quiz: record.quiz ?? null, meta: tracking?.meta ?? null };
   },
-  ["storely-shop-content-v2"],
+  ["storely-shop-content-v3"],
   { revalidate: 60 },
 );
 
@@ -389,6 +391,57 @@ export async function loadShopQuiz(hostHeader: string | null) {
   if (!hostname) return null;
   const content = await loadShopContent(hostname);
   return content ? parseShopQuiz(content.quiz) : null;
+}
+
+export async function loadShopMeta(hostHeader: string | null): Promise<MetaPixelConfig | null> {
+  const hostname = await storefrontHost(hostHeader);
+  if (!hostname) return null;
+  const meta = readRecord((await loadShopContent(hostname))?.meta);
+  const pixelId = typeof meta?.pixelId === "string" ? meta.pixelId : "";
+  if (!/^\d{15,16}$/.test(pixelId)) return null;
+  const events = Array.isArray(meta?.events)
+    ? meta.events.filter((name): name is MetaEventName => typeof name === "string" && (META_EVENTS as readonly string[]).includes(name))
+    : [];
+  return { pixelId, events, currency: currencyCode(meta?.currency) || "ILS" };
+}
+
+export async function recordMetaEvent(input: {
+  hostHeader: string | null;
+  eventName: MetaEventName;
+  eventId: string;
+  url: string;
+  ip: string;
+  userAgent: string;
+  fbp: string;
+  fbc: string;
+  externalId: string;
+  value?: number | null;
+  currency?: string;
+  contentIds?: string[];
+  email?: string;
+  firstName?: string;
+}) {
+  const hostname = await storefrontHost(input.hostHeader);
+  const env = storelyEnv();
+  if (!env || !hostname) return false;
+  const { record, responseOk } = await storelyRpc("record_meta_event", {
+    tracking_key: env.trackingKey,
+    hostname,
+    event_name: input.eventName,
+    event_id: input.eventId,
+    event_source_url: input.url,
+    client_ip: input.ip,
+    user_agent: input.userAgent,
+    fbp: input.fbp,
+    fbc: input.fbc,
+    external_id: input.externalId,
+    value: input.value ?? null,
+    currency: input.currency ?? "",
+    content_ids: input.contentIds ?? [],
+    email: input.email ?? "",
+    first_name: input.firstName ?? "",
+  }, 4000);
+  return responseOk && record?.ok === true;
 }
 
 export async function loadShopPopups(hostHeader: string | null) {

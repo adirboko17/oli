@@ -15,3 +15,35 @@
  GET /checkout 200 in 5916ms
  GET /checkout 200 in 2491ms
  ✓ Compiled in 171ms (277 modules)
+ ✓ Compiled in 36ms
+ ✓ Compiled in 201ms (456 modules)
+ ✓ Compiled in 120ms (277 modules)
+ ✓ Compiled in 88ms (277 modules)
+ ✓ Compiled in 91ms (278 modules)
+ ✓ Compiled in 267ms (278 modules)
+ ✓ Compiled in 66ms (278 modules)
+ ✓ Compiled in 69ms (278 modules)
+   ▲ Next.js 15.5.27
+   - Local:        http://localhost:3002
+   - Network:      http://169.254.83.107:3002
+   - Environments: .env.local
+
+ ✓ Starting...
+
+   We detected TypeScript in your project and reconfigured your tsconfig.json file for you.
+   The following suggested values were added to your tsconfig.json. These values can be changed to fit your project's needs:
+
+   	- include was updated to add '.next-verify/types/**/*.ts'
+
+ ✓ Ready in 2.3s
+   ▲ Next.js 15.5.27
+   - Local:        http://localhost:3002
+   - Network:      http://169.254.83.107:3002
+   - Environments: .env.local
+
+ ✓ Starting...
+ ✓ Ready in 2.2s
+ ○ Compiling /middleware ...
+ ✓ Compiled /middleware in 984ms (179 modules)
+ ○ Compiling / ...
+ ✓ Compiled / in 5.1s (1085 modules)
