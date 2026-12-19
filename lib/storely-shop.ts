@@ -4,7 +4,7 @@ import { cache } from "react";
 import { loadPublicCatalog } from "@/lib/catalog";
 import { parseShopQuiz } from "@/lib/shop-quiz";
 import { parseShopPopups } from "@/lib/store-popups";
-import { requestHostname } from "@/lib/storely";
+import { requestHostname, storefrontHostname } from "@/lib/storely";
 import type { ShippingChoice } from "@/lib/shipping";
 
 export type StoreLine = { variantId: string; quantity: number; bundle?: boolean; bundleQty?: number };
@@ -79,7 +79,7 @@ function reasonOf(record: Record<string, unknown> | null) {
   return message;
 }
 
-async function storelyRpc(name: string, body: Record<string, unknown>) {
+async function storelyRpc(name: string, body: Record<string, unknown>, timeoutMs = 8000) {
   const env = storelyEnv();
   if (!env) return { env: null, record: null, responseOk: false };
   let response: Response;
@@ -93,7 +93,7 @@ async function storelyRpc(name: string, body: Record<string, unknown>) {
       },
       body: JSON.stringify(body),
       cache: "no-store",
-      signal: AbortSignal.timeout(8000),
+      signal: AbortSignal.timeout(timeoutMs),
     });
   } catch {
     return { env, record: null, responseOk: false };
@@ -124,11 +124,11 @@ function shippingChoices(record: Record<string, unknown> | null): ShopShipping {
 const LOCAL_HOST = /^(localhost|127\.0\.0\.1)$/;
 
 export async function storefrontHost(hostHeader: string | null) {
-  const requested = requestHostname(hostHeader);
-  if (requested && !LOCAL_HOST.test(requested)) return requested;
+  const mapped = storefrontHostname(hostHeader);
+  if (mapped) return mapped;
   const catalog = await loadPublicCatalog();
   const storeHost = catalog.status === "ready" ? requestHostname(catalog.catalog.hostname) : "";
-  return storeHost || requested;
+  return storeHost || requestHostname(hostHeader);
 }
 
 async function shopRecord(hostname: string) {
@@ -514,4 +514,117 @@ export async function loadShopPosts(hostHeader: string | null): Promise<ShopPost
       imageScale: postZoom(item.imageScale),
     }];
   });
+}
+
+function issuedCards(value: unknown) {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((row) => {
+    if (!row || typeof row !== "object") return [];
+    const item = row as Record<string, unknown>;
+    const code = typeof item.code === "string" ? item.code.trim() : "";
+    const cardAmount = amount(item.amount);
+    if (!code || cardAmount == null) return [];
+    return [{ code, amount: cardAmount }];
+  });
+}
+
+function orderNumberOf(record: Record<string, unknown> | null) {
+  const value = record?.orderNumber;
+  return typeof value === "string" || typeof value === "number" ? String(value).trim() : "";
+}
+
+export type PaymentBeginInput = {
+  visitorKey: string;
+  name: string;
+  email: string;
+  phone: string;
+  street: string;
+  city: string;
+  zip: string;
+  shippingName: string;
+  code: string;
+  giftCode: string;
+  lines: StoreLine[];
+  giftPurchases: number[];
+};
+
+export async function beginPayment(hostHeader: string | null, input: PaymentBeginInput) {
+  const hostname = await storefrontHost(hostHeader);
+  const env = storelyEnv();
+  if (!env || !hostname) {
+    return { ok: false as const, reason: "החנות עדיין לא מחוברת להזמנות." };
+  }
+  const { record, responseOk } = await storelyRpc("begin_storefront_payment", {
+    tracking_key: env.trackingKey,
+    hostname,
+    visitor_key: input.visitorKey,
+    lines: input.lines,
+    customer_name: input.name,
+    customer_email: input.email,
+    customer_phone: input.phone,
+    customer_street: input.street,
+    customer_city: input.city,
+    customer_zip: input.zip,
+    shipping_name: input.shippingName,
+    code: input.code,
+    gift_code: input.giftCode,
+    gift_purchases: input.giftPurchases,
+  }, 20000);
+  const url = typeof record?.url === "string" ? record.url.trim() : "";
+  if (responseOk && record?.ok === true && url.startsWith("https://pay.hyp.co.il/p/?")) {
+    return { ok: true as const, url };
+  }
+  const orderNumber = orderNumberOf(record);
+  if (responseOk && record?.ok === true && orderNumber) {
+    return {
+      ok: true as const,
+      orderNumber,
+      total: amount(record.total) ?? 0,
+      issued: issuedCards(record.issued),
+    };
+  }
+  return { ok: false as const, reason: reasonOf(record) || "לא הצלחנו לפתוח את דף התשלום." };
+}
+
+export async function completePayment(hostHeader: string | null, query: string) {
+  const hostname = await storefrontHost(hostHeader);
+  const env = storelyEnv();
+  if (!env || !hostname) {
+    return { ok: false as const, reason: "החנות עדיין לא מחוברת להזמנות." };
+  }
+  const { record, responseOk } = await storelyRpc("complete_storefront_payment", {
+    tracking_key: env.trackingKey,
+    hostname,
+    query,
+  }, 20000);
+  const orderNumber = orderNumberOf(record);
+  if (!responseOk || record?.ok !== true || !orderNumber) {
+    return { ok: false as const, reason: reasonOf(record) || "לא הצלחנו לאמת את התשלום." };
+  }
+  const receipt = record.receipt && typeof record.receipt === "object"
+    ? record.receipt as Record<string, unknown>
+    : null;
+  const lines = Array.isArray(receipt?.lines)
+    ? receipt.lines.flatMap((row) => {
+      if (!row || typeof row !== "object") return [];
+      const item = row as Record<string, unknown>;
+      const title = typeof item.title === "string" ? item.title.trim() : "";
+      const quantity = Number(item.quantity);
+      const unitPrice = amount(item.unitPrice);
+      if (!title || !Number.isInteger(quantity) || quantity < 1 || unitPrice == null) return [];
+      return [{ title, quantity, unitPrice }];
+    })
+    : [];
+  return {
+    ok: true as const,
+    orderNumber,
+    total: amount(receipt?.total) ?? amount(record.total) ?? 0,
+    discount: amount(receipt?.discount) ?? 0,
+    shipping: amount(receipt?.shipping) ?? 0,
+    shippingName: typeof receipt?.shippingName === "string" ? receipt.shippingName : "",
+    email: typeof receipt?.email === "string" ? receipt.email : "",
+    visitorKey: typeof record.visitorKey === "string" ? record.visitorKey : "",
+    lines,
+    issued: issuedCards(record.issued),
+  };
 }

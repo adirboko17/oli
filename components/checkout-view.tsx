@@ -9,7 +9,6 @@ import { catalogLineSale } from "@/lib/catalog-model";
 import { FF, fmt } from "@/lib/format";
 import { oliminiBundleOffer } from "@/lib/olimini-kits";
 import { isGiftLineId, isPickupZone, type ShippingChoice } from "@/lib/shipping";
-import { trackPurchase } from "@/lib/storely-actions";
 
 export type RecoveredCheckout = {
   lines: { id: string; name: string; sub: string; price: number; image: string | null; qty: number }[];
@@ -94,6 +93,7 @@ export function CheckoutView({ shippingMethods, currency, recovered = null }: { 
     });
     const body = await res.json().catch(() => null) as {
       ok?: boolean;
+      url?: string;
       orderId?: string;
       orderNumber?: string;
       subtotal?: number;
@@ -104,12 +104,13 @@ export function CheckoutView({ shippingMethods, currency, recovered = null }: { 
       emailed?: boolean;
       message?: string;
     } | null;
+    const paymentUrl = typeof body?.url === "string" ? body.url : "";
+    if (res.ok && body?.ok && paymentUrl.startsWith("https://pay.hyp.co.il/p/?")) {
+      window.location.assign(paymentUrl);
+      return;
+    }
     const number = body?.orderNumber || body?.orderId;
     if (!res.ok || !body?.ok || body.total == null || !number) throw new Error(body?.message || "order");
-    if (!body.orderNumber) {
-      const recorded = await trackPurchase(body.total);
-      if (!recorded) throw new Error("track");
-    }
     const digitalOrder = items.every((item) => isGiftLineId(item.id));
     const physicalOrder = items.some((item) => !isGiftLineId(item.id));
     const account = readUser();

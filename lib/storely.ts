@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-const ALLOWED_HOST = "oli-eosin.vercel.app";
+const ALLOWED_HOSTS = new Set(["oli-eosin.vercel.app", "olisafecare.com"]);
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
+const LOCAL_STORE_HOST = "oli-eosin.vercel.app";
 export const VISITOR_COOKIE = "storely_visitor";
 const VISITOR_KEY = /^[A-Za-z0-9_-]{16,80}$/;
 
@@ -42,8 +44,16 @@ export function requestHostname(hostHeader: string | null): string {
   return host.replace(/:\d+$/, "");
 }
 
+export function storefrontHostname(hostHeader: string | null): string {
+  const hostname = requestHostname(hostHeader);
+  if (hostname === "www.olisafecare.com" || hostname === "olisafecare.com") return "olisafecare.com";
+  if (ALLOWED_HOSTS.has(hostname)) return hostname;
+  if (LOCAL_HOSTS.has(hostname)) return LOCAL_STORE_HOST;
+  return "";
+}
+
 export function isStorelyHost(hostname: string): boolean {
-  return hostname === ALLOWED_HOST;
+  return ALLOWED_HOSTS.has(hostname);
 }
 
 function isPrefetch(request: NextRequest): boolean {
@@ -101,7 +111,7 @@ function storelyConfig(event: StorefrontEvent): { url: string; publishableKey: s
     return null;
   }
   if (!isStorelyHost(event.hostname)) {
-    console.error(`Storely ${event.eventName} was not sent: host "${event.hostname || "(empty)"}" is not ${ALLOWED_HOST}`);
+    console.error(`Storely ${event.eventName} was not sent: host "${event.hostname || "(empty)"}" is not an Oli host`);
     return null;
   }
   if (!validVisitorKey(event.visitorKey)) {
@@ -116,8 +126,10 @@ function storelyConfig(event: StorefrontEvent): { url: string; publishableKey: s
 }
 
 export async function recordStorefrontEvent(event: StorefrontEvent): Promise<void> {
-  const config = storelyConfig(event);
+  const hostname = storefrontHostname(event.hostname);
+  const config = storelyConfig({ ...event, hostname });
   if (!config || !EVENTS.includes(event.eventName)) return;
+  event = { ...event, hostname };
 
   const response = await fetch(`${config.url}/rest/v1/rpc/record_storefront_event`, {
     method: "POST",
