@@ -47,3 +47,14 @@
  ✓ Compiled /middleware in 984ms (179 modules)
  ○ Compiling / ...
  ✓ Compiled / in 5.1s (1085 modules)
+ GET / 200 in 8224ms
+ ✓ Compiled /products in 464ms (929 modules)
+ GET /products 200 in 1083ms
+ ✓ Compiled /checkout in 388ms (942 modules)
+ GET /checkout 200 in 2152ms
+ ✓ Compiled /checkout/return in 329ms (936 modules)
+ GET /checkout/return 200 in 737ms
+ ✓ Compiled /api/meta in 262ms (941 modules)
+ POST /api/meta 200 in 873ms
+ POST /api/meta 400 in 12ms
+ GET / 200 in 665ms
