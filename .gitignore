@@ -6,3 +6,6 @@ node_modules
 new desing/*.zip
 
 .data/
+
+# dev server logs
+*.log
