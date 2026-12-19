@@ -20,7 +20,8 @@ function giftRecipient(value: unknown) {
   const email = typeof gift.email === "string" ? gift.email.trim() : "";
   const phone = typeof gift.phone === "string" ? gift.phone.replace(/\D/g, "") : "";
   const message = typeof gift.message === "string" ? gift.message.trim().slice(0, 500) : "";
-  if (!name || !EMAIL_RE.test(email)) return null;
+  // No email for a physical-only gift: its greeting goes in the parcel.
+  if (!name || (email && !EMAIL_RE.test(email))) return null;
   return { name, email, phone, message };
 }
 

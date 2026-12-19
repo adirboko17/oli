@@ -42,6 +42,18 @@
 .ck-field__opt { font-weight:400; color:#8A6C64; }
 .ck-input { height:54px; border:1.5px solid transparent; border-radius:14px; padding:0 16px; font-size:16px; font-family:inherit; color:#3A2826; outline:none; width:100%; box-sizing:border-box; background:#FBF5F1; transition:all .2s; }
 .ck-input:focus { border-color:#3A2826; background:#fff; }
+.ck-dd { position:relative; }
+.ck-dd__face { display:flex; align-items:center; justify-content:space-between; gap:12px; cursor:pointer; text-align:right; }
+.ck-dd__face .is-ph { color:#A89890; }
+.ck-dd__chev { color:#A85A3A; flex-shrink:0; transition:transform .2s; }
+.ck-dd.is-open .ck-dd__face { border-color:#3A2826; background:#fff; }
+.ck-dd.is-open .ck-dd__chev { transform:rotate(180deg); }
+.ck-dd__list { position:absolute; inset-inline:0; top:calc(100% + 6px); z-index:30; margin:0; padding:6px; list-style:none; background:#fff; border:1px solid #EFE3DC; border-radius:14px; box-shadow:0 14px 34px rgba(58,40,38,.12); animation:ck-dd-in .16s ease-out; }
+.ck-dd__opt { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px 14px; border-radius:10px; font-size:15px; color:#3A2826; cursor:pointer; }
+.ck-dd__opt.is-ph { color:#A89890; }
+.ck-dd__opt.is-active { background:#FBF5F1; }
+.ck-dd__opt.is-on { font-weight:600; color:#A85A3A; }
+@keyframes ck-dd-in { from { opacity:0; transform:translateY(-4px); } to { opacity:1; transform:none; } }
 .ck-field.is-ltr .ck-input { direction:ltr; text-align:right; }
 .ck-date-wrap { position:relative; display:block; }
 .ck-date-face { display:flex; align-items:center; justify-content:space-between; gap:12px; font-weight:400; pointer-events:none; }

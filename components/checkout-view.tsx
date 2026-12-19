@@ -87,7 +87,7 @@ export function CheckoutView({ shippingMethods, currency, recovered = null }: { 
         email: data.email,
         city: data.city,
         street: [
-          data.gift ? `מתנה ל${data.gift.name} (${data.gift.phone}, ${data.gift.email})` : "",
+          data.gift ? `מתנה ל${data.gift.name} (${[data.gift.phone, data.gift.email].filter(Boolean).join(", ")})` : "",
           data.street,
           data.apt && `דירה ${data.apt}`,
           data.floor && `קומה ${data.floor}`,

@@ -74,6 +74,53 @@ function CalendarIcon() {
   );
 }
 
+function HeardSelect({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(-1);
+  const wrap = useRef<HTMLDivElement>(null);
+  const options = ['', ...HEARD_OPTIONS] as string[];
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => { if (!wrap.current?.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener('mousedown', close);
+    return () => document.removeEventListener('mousedown', close);
+  }, [open]);
+  const pick = (option: string) => { onChange(option); setOpen(false); };
+  const onKey = (e: React.KeyboardEvent) => {
+    if (e.key === 'Escape') { setOpen(false); return; }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (!open) { setOpen(true); setActive(Math.max(0, options.indexOf(value))); return; }
+      setActive((i) => (i + (e.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length);
+    }
+    if ((e.key === 'Enter' || e.key === ' ') && open && active >= 0) { e.preventDefault(); pick(options[active]); }
+  };
+  return (
+    <div className="ck-field">
+      <span id="ck-heard-label">נשמח לשמוע איך שמעת עלינו<span className="ck-field__opt"> (לא חובה)</span></span>
+      <div className={`ck-dd${open ? ' is-open' : ''}`} ref={wrap} onKeyDown={onKey}>
+        <button type="button" className="ck-input ck-dd__face" aria-haspopup="listbox" aria-expanded={open} aria-labelledby="ck-heard-label"
+          onClick={() => { setOpen(!open); setActive(Math.max(0, options.indexOf(value))); }}>
+          <span className={value ? '' : 'is-ph'}>{value || 'בחרי מהרשימה'}</span>
+          <svg className="ck-dd__chev" width="12" height="8" viewBox="0 0 12 8" fill="none" aria-hidden><path d="M1 1.5 6 6.5 11 1.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        </button>
+        {open && (
+          <ul className="ck-dd__list" role="listbox" aria-labelledby="ck-heard-label">
+            {options.map((option, i) => (
+              <li key={option || 'none'} role="option" aria-selected={value === option}
+                className={`ck-dd__opt${value === option && option ? ' is-on' : ''}${active === i ? ' is-active' : ''}${option ? '' : ' is-ph'}`}
+                onMouseEnter={() => setActive(i)} onMouseDown={(e) => e.preventDefault()} onClick={() => pick(option)}>
+                <span>{option || 'בלי לבחור'}</span>
+                {value === option && option && <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden><path d="M2.2 6.1 4.7 8.6 9.8 3.4" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function BirthDateField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   const today = isoDay(new Date());
   const earliest = isoDay(new Date(new Date().getFullYear() - 8, new Date().getMonth(), new Date().getDate()));
@@ -247,15 +294,18 @@ export default function CheckoutDetails({
   const payCurrency = quote?.currency || currency;
 
   const giftPhone = to.phone.replace(/\D/g, '');
-  const giftReady = !gift || (!!to.name.trim() && EMAIL_RE.test(to.email.trim()) && PHONE_RE.test(giftPhone) && !!to.message.trim());
+  // The recipient's email is needed only when a gift card is mailed to her; a
+  // physical gift travels with its greeting inside the parcel, so no email.
+  const giftNeedsEmail = digital || giftMerchandise > 0;
+  const giftReady = !gift || (!!to.name.trim() && (!giftNeedsEmail || EMAIL_RE.test(to.email.trim())) && PHONE_RE.test(giftPhone) && !!to.message.trim());
   const addressReady = digital || (!!f.city.trim() && (pickup || !!f.street.trim()));
   const week = about.pregnancyWeek.trim();
   const weekOk = !week || (/^\d{1,2}$/.test(week) && Number(week) >= 1 && Number(week) <= 42);
   const canShip = digital || (shippingMethods.length > 0 && !!selected);
   const valid = useMemo(() =>
     !!f.name.trim() && PHONE_RE.test(f.phone.replace(/\D/g, '')) && EMAIL_RE.test(f.email) &&
-    addressReady && terms && giftReady && weekOk && !!about.heard && canShip && quote != null && !quoting,
-  [f, terms, addressReady, giftReady, weekOk, about.heard, canShip, quote, quoting]);
+    addressReady && terms && giftReady && weekOk && canShip && quote != null && !quoting,
+  [f, terms, addressReady, giftReady, weekOk, canShip, quote, quoting]);
 
   useEffect(() => {
     if (!digital && !calcShip) {
@@ -394,10 +444,9 @@ export default function CheckoutDetails({
     if (!digital && !shippingMethods.length) { setErr('אין אפשרות משלוח, ואי אפשר להמשיך לתשלום'); return; }
     if (!digital && !selected) { setErr('בחרי אפשרות משלוח'); return; }
     if (quoting || !quote) { setErr(quoteMsg || 'הסכום לתשלום עדיין לא מוכן'); return; }
-    if (gift && !giftReady) { setErr('נא למלא שם, מייל, טלפון וברכה של מי שמקבלת את המתנה'); return; }
+    if (gift && !giftReady) { setErr(giftNeedsEmail ? 'נא למלא שם, מייל, טלפון וברכה של מי שמקבלת את המתנה' : 'נא למלא שם, טלפון וברכה של מי שמקבלת את המתנה'); return; }
     if (about.babyBirth && (about.babyBirth > isoDay(new Date()) || !/^\d{4}-\d{2}-\d{2}$/.test(about.babyBirth))) { setErr('תאריך הלידה צריך להיות היום או תאריך שעבר'); return; }
     if (!weekOk) { setErr('שבוע הריון צריך להיות בין 1 ל־42'); return; }
-    if (!about.heard) { setErr('נשמח לדעת איך שמעת עלינו'); return; }
     if (!valid) { setErr('נא למלא את כל השדות ולאשר את התקנון'); return; }
     setBusy(true);
     try {
@@ -479,7 +528,7 @@ export default function CheckoutDetails({
                     {shippingMethods.map((method) => (
                       <button key={method.name} role="radio" aria-checked={shippingName === method.name} className={`ck-ship${shippingName === method.name ? ' is-on' : ''}`} onClick={() => { setShippingName(method.name); setErr(''); }}>
                         <span className="ck-radio"><span /></span>
-                        <span className="ck-ship__text"><span className="ck-ship__title">{method.name}</span></span>
+                        <span className="ck-ship__text"><span className="ck-ship__title">{method.name}{/איסוף/.test(method.name) && !method.name.includes('בתיאום') ? ' (בתיאום מראש)' : ''}</span></span>
                         <span className="ck-ship__price">{formatShippingPrice(locked && quote?.shipping != null ? quote.shipping : freeShipping ? 0 : method.price, currency)}</span>
                       </button>
                     ))}
@@ -505,7 +554,7 @@ export default function CheckoutDetails({
                   <span className="ck-gift__icon"><GiftIcon /></span>
                   <span className="ck-gift__copy">
                     <span className="ck-gift__title">האם זו מתנה?</span>
-                    <span className="ck-gift__sub">{digital ? "נשלח אל מישהי אחרת, למייל, עם ברכה" : giftMerchandise > 0 ? "המוצר הפיזי יישלח לכתובת, וכרטיס המתנה למייל שתבחרי" : "נשלח אל מישהי אחרת, למייל ולטלפון, עם ברכה"}</span>
+                    <span className="ck-gift__sub">{digital ? "נשלח אל מישהי אחרת, למייל, עם ברכה" : giftMerchandise > 0 ? "המוצר הפיזי יישלח לכתובת, וכרטיס המתנה למייל שתבחרי" : "נשלח אל מישהי אחרת, עם ברכה שמצורפת לחבילה"}</span>
                   </span>
                 </label>
 
@@ -513,13 +562,15 @@ export default function CheckoutDetails({
                   <div className="ck-gift-panel" id="ck-gift-panel">
                     <div className="ck-gift-panel__head">
                       <span className="ck-gift-panel__kicker">למי השמחה</span>
-                      <span className="ck-gift-panel__hint">{digital ? 'הקבלה נשארת אצלך. הכרטיס והברכה נשלחים למייל של המקבלת.' : giftMerchandise > 0 ? 'המוצר הפיזי יישלח לכתובת שתמלא. כרטיס המתנה והברכה יישלחו למייל של המקבלת.' : 'הקבלה נשארת אצלך. הברכה נשלחת למייל ולטלפון, והחבילה יוצאת לכתובת של המקבלת.'}</span>
+                      <span className="ck-gift-panel__hint">{digital ? 'הקבלה נשארת אצלך. הכרטיס והברכה נשלחים למייל של המקבלת.' : giftMerchandise > 0 ? 'המוצר הפיזי יישלח לכתובת שתמלא. כרטיס המתנה והברכה יישלחו למייל של המקבלת.' : 'הקבלה נשארת אצלך. החבילה יוצאת לכתובת של המקבלת, והברכה מצורפת אליה.'}</span>
                     </div>
                     <div className="ck-row ck-row--auto">
                       <Field label="שם המקבלת" value={to.name} onChange={setGiftField('name')} autoComplete="off" placeholder="שם מלא" />
                       <Field label="טלפון של המקבלת" className="is-ltr" value={to.phone} onChange={setGiftField('phone')} type="tel" inputMode="numeric" autoComplete="off" placeholder="050-000-0000" />
                     </div>
-                    <Field label="מייל של המקבלת" className="is-ltr" value={to.email} onChange={setGiftField('email')} type="email" autoComplete="off" placeholder="name@email.com" />
+                    {giftNeedsEmail && (
+                      <Field label="מייל של המקבלת" className="is-ltr" value={to.email} onChange={setGiftField('email')} type="email" autoComplete="off" placeholder="name@email.com" />
+                    )}
                     {!digital && !pickup ? (
                       <div className="ck-stack">
                         <div className="ck-row ck-row--city">
@@ -532,8 +583,8 @@ export default function CheckoutDetails({
                           <Field label="מיקוד" optional className="is-ltr" value={f.zip} onChange={set('zip')} inputMode="numeric" autoComplete="off" placeholder="—" />
                         </div>
                         <label className="ck-field">
-                          <span>הערות לשליח<span className="ck-field__opt"> (לא חובה)</span></span>
-                          <textarea className="ck-input ck-textarea" rows={2} value={f.notes} onChange={set('notes')} placeholder="קוד לבניין, כניסה, להשאיר ליד הדלת…" />
+                          <span>הערות לשליח או לצוות Oli<span className="ck-field__opt"> (לא חובה)</span></span>
+                          <textarea className="ck-input ck-textarea" rows={2} value={f.notes} onChange={set('notes')} placeholder="קוד לבניין, להשאיר ליד הדלת, או כל בקשה להזמנה…" />
                         </label>
                       </div>
                     ) : !digital ? (
@@ -561,8 +612,8 @@ export default function CheckoutDetails({
                       <Field label="מיקוד" optional className="is-ltr" value={f.zip} onChange={set('zip')} inputMode="numeric" placeholder="—" />
                     </div>
                     <label className="ck-field">
-                      <span>הערות לשליח<span className="ck-field__opt"> (לא חובה)</span></span>
-                      <textarea className="ck-input ck-textarea" rows={2} value={f.notes} onChange={set('notes')} placeholder="קוד לבניין, כניסה, להשאיר ליד הדלת…" />
+                      <span>הערות לשליח או לצוות Oli<span className="ck-field__opt"> (לא חובה)</span></span>
+                      <textarea className="ck-input ck-textarea" rows={2} value={f.notes} onChange={set('notes')} placeholder="קוד לבניין, להשאיר ליד הדלת, או כל בקשה להזמנה…" />
                     </label>
                   </div>
                 ) : (
@@ -580,15 +631,7 @@ export default function CheckoutDetails({
                   <BirthDateField value={about.babyBirth} onChange={(value) => { setAbout({ ...about, babyBirth: value }); setErr(''); }} />
                 </div>
                 <div className="ck-hear">
-                  <span className="ck-hear__q">נשמח לשמוע איך שמעת עלינו</span>
-                  <div className="ck-ships" role="radiogroup" aria-label="איך שמעת עלינו">
-                    {HEARD_OPTIONS.map((option) => (
-                      <button key={option} type="button" role="radio" aria-checked={about.heard === option} className={`ck-ship${about.heard === option ? ' is-on' : ''}`} onClick={() => { setAbout({ ...about, heard: option }); setErr(''); }}>
-                        <span className="ck-radio"><span /></span>
-                        <span className="ck-ship__text"><span className="ck-ship__title">{option}</span></span>
-                      </button>
-                    ))}
-                  </div>
+                  <HeardSelect value={about.heard} onChange={(value) => { setAbout({ ...about, heard: value }); setErr(''); }} />
                   {about.heard === 'אחר' && (
                     <Field label="ספרי לנו" optional value={about.heardOther} onChange={setAboutField('heardOther')} placeholder="איך הגעת אלינו" />
                   )}
