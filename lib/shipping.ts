@@ -4,7 +4,7 @@ export type ShippingChoice = {
   zone: string;
 };
 
-export const FREE_SHIPPING_FROM = 250;
+export const FREE_SHIPPING_FROM = 299;
 
 export function isGiftLineId(id: string) {
   return id.startsWith("oli-gift:") || id.includes(":gift:");
