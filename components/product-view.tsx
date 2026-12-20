@@ -151,6 +151,7 @@ export function ProductView({ product, related, initialGiftAmount }: { product: 
             @media (max-width:1199px) {
               .product-hero { grid-template-columns:minmax(0,1fr); overflow-x:clip; }
               .product-ingredients { flex-direction:column; }
+              .product-ingredients > * { flex:0 0 auto !important; width:100%; }
               .pg { grid-template-columns:minmax(0,1fr); position:relative; top:auto; gap:10px; width:100%; min-width:0; max-width:100%; }
               .pg-main { grid-column:1; grid-row:1; width:100%; min-width:0; }
               .pg-rail { grid-column:1; grid-row:2; height:72px; width:100%; min-width:0; overflow:hidden; }
