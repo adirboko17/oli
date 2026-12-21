@@ -109,7 +109,7 @@ export function SiteFooter({ hello = '' }: { hello?: string }) {
 
         <div className="ft__social-row">
           <div className="ft__social">{SOCIAL.map(s => <a key={s.label} href={s.href} target="_blank" rel="noopener" aria-label={s.label}>{s.icon}</a>)}</div>
-          <a href="mailto:info@olisafecare.com" className="ft__mail">info@olisafecare.com</a>
+          <a href="mailto:Olisafecare@gmail.com" className="ft__mail">Olisafecare@gmail.com</a>
         </div>
       </div>
       <div className="ft__bottom">

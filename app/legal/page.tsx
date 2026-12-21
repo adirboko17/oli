@@ -62,12 +62,12 @@ function LegalBody() {
 }
 
 function Rich({ text }: { text: string }) {
-  const bits = text.split(/(\[[^\]]+\]|[\w.+-]+@[\w.-]+\.\w+|\+972559739670|054-8045075)/g);
+  const bits = text.split(/(\[[^\]]+\]|[\w.+-]+@[\w.-]+\.\w+|\+972559739670|05\d-\d{7})/g);
   return bits.map((bit, index) => {
     if (bit.startsWith("[")) return <Mark key={index}>{bit}</Mark>;
     if (bit.includes("@")) return <a key={index} href={"mailto:" + bit} style={{ color: "#A85A3A" }}>{bit}</a>;
     if (bit.startsWith("+972")) return <a key={index} href="https://wa.me/972559739670" style={{ color: "#A85A3A", direction: "ltr", display: "inline-block" }}>{bit}</a>;
-    if (bit.startsWith("054")) return <a key={index} href="tel:0548045075" style={{ color: "#A85A3A", direction: "ltr", display: "inline-block" }}>{bit}</a>;
+    if (/^05\d-\d{7}$/.test(bit)) return <a key={index} href={"tel:" + bit.replace("-", "")} style={{ color: "#A85A3A", direction: "ltr", display: "inline-block" }}>{bit}</a>;
     return <span key={index}>{bit}</span>;
   });
 }
