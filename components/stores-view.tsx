@@ -67,7 +67,7 @@ export function StoresView() {
               </div>
             ))}
           </div>
-          <p style={{ fontSize: 14, color: "#6E5650", lineHeight: 1.6 }}>המלאי משתנה בין הסניפים. מומלץ לבדוק זמינות מול הסניף לפני ההגעה.</p>
+          <p style={{ fontSize: 14, color: "#6E5650", lineHeight: 1.6 }}>המלאי משתנה בין הסניפים.</p>
         </div>
       </section>
     </main>
