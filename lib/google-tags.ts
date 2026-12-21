@@ -7,9 +7,14 @@ import type { MetaEventData } from "@/lib/meta-pixel";
 declare global {
   interface Window {
     dataLayer?: unknown[];
+    storelyGtagLayer?: unknown[];
     gtag?: (...args: unknown[]) => void;
   }
 }
+
+// GTM treats gtag() commands in its dataLayer as events, so direct GA4/Ads
+// commands get their own layer or every GTM trigger fires twice.
+const GTAG_LAYER = "storelyGtagLayer";
 
 const NAMES: Record<MetaEventName, GoogleEventName> = {
   PageView: "page_view",
@@ -51,10 +56,11 @@ function injectHtml(html: string, target: HTMLElement) {
 
 function loadTags(next: GoogleTagsConfig) {
   window.dataLayer = window.dataLayer || [];
+  window[GTAG_LAYER] = window[GTAG_LAYER] || [];
   if (!window.gtag) {
     // gtag.js reads the Arguments object itself, so this must not be an arrow function or an array.
     window.gtag = function gtag() {
-      window.dataLayer!.push(arguments);
+      window[GTAG_LAYER]!.push(arguments);
     };
   }
   if (next.gtm) {
@@ -63,7 +69,7 @@ function loadTags(next: GoogleTagsConfig) {
   }
   const tagIds = [next.ga4?.id, next.gads].filter((id): id is string => Boolean(id));
   if (tagIds.length) {
-    loadScript(`https://www.googletagmanager.com/gtag/js?id=${tagIds[0]}`);
+    loadScript(`https://www.googletagmanager.com/gtag/js?id=${tagIds[0]}&l=${GTAG_LAYER}`);
     window.gtag("js", new Date());
     if (next.ga4) window.gtag("config", next.ga4.id, { send_page_view: false });
     if (next.gads) window.gtag("config", next.gads);
