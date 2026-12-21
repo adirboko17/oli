@@ -55,11 +55,11 @@ export function StoresView() {
                   <h3 style={{ fontFamily: FF, fontWeight: 500, fontSize: "clamp(22px,4.6vw,28px)" }}>{g.name}</h3>
                   <span style={{ fontSize: 13, color: "#6E5650" }}>{g.stores.length} סניפים</span>
                 </div>
-                {g.stores.map(([name, city]) => (
-                  <a key={name} href={"https://www.google.com/maps/search/" + encodeURIComponent(name)} target="_blank" rel="noreferrer" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "16px 4px", borderBottom: "1px solid #EFE4DC", color: "#3A2826" }}>
+                {g.stores.map(([name, address, mapQuery]) => (
+                  <a key={name} href={"https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(mapQuery)} target="_blank" rel="noreferrer" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "16px 4px", borderBottom: "1px solid #EFE4DC", color: "#3A2826" }}>
                     <span style={{ display: "flex", flexDirection: "column", gap: 2 }}>
                       <span style={{ fontSize: 16, fontWeight: 600 }}>{name}</span>
-                      <span style={{ fontSize: 13, color: "#6E5650" }}>{city}</span>
+                      <span style={{ fontSize: 13, color: "#6E5650" }}>{address}</span>
                     </span>
                     <span style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 13, color: "#A85A3A", whiteSpace: "nowrap" }}><IconPin />במפה</span>
                   </a>
