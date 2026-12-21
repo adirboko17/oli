@@ -7,6 +7,7 @@ import { parseShopPopups } from "@/lib/store-popups";
 import { requestHostname, storefrontHostname } from "@/lib/storely";
 import type { ShippingChoice } from "@/lib/shipping";
 import { META_EVENTS, type MetaEventName, type MetaPixelConfig } from "@/lib/meta-events";
+import { GOOGLE_EVENTS, type GoogleEventName, type GoogleTagsConfig } from "@/lib/google-events";
 
 export type StoreLine = { variantId: string; quantity: number; bundle?: boolean; bundleQty?: number };
 
@@ -146,9 +147,9 @@ const readShopContent = unstable_cache(
     const { record, responseOk } = await shopRecord(hostname);
     if (!responseOk || record?.ok !== true) throw new Error("Storely shop unavailable");
     const tracking = readRecord(record.tracking);
-    return { popups: record.popups ?? [], posts: Array.isArray(record.posts) ? record.posts : [], quiz: record.quiz ?? null, meta: tracking?.meta ?? null };
+    return { popups: record.popups ?? [], posts: Array.isArray(record.posts) ? record.posts : [], quiz: record.quiz ?? null, meta: tracking?.meta ?? null, google: tracking?.google ?? null };
   },
-  ["storely-shop-content-v3"],
+  ["storely-shop-content-v4"],
   { revalidate: 60 },
 );
 
@@ -403,6 +404,31 @@ export async function loadShopMeta(hostHeader: string | null): Promise<MetaPixel
     ? meta.events.filter((name): name is MetaEventName => typeof name === "string" && (META_EVENTS as readonly string[]).includes(name))
     : [];
   return { pixelId, events, currency: currencyCode(meta?.currency) || "ILS" };
+}
+
+export async function loadShopGoogle(hostHeader: string | null): Promise<GoogleTagsConfig | null> {
+  const hostname = await storefrontHost(hostHeader);
+  if (!hostname) return null;
+  const google = readRecord((await loadShopContent(hostname))?.google);
+  if (!google) return null;
+  const gtm = typeof google.gtm === "string" && /^GTM-[A-Z0-9]{4,10}$/.test(google.gtm) ? google.gtm : null;
+  const gads = typeof google.gads === "string" && /^AW-\d{6,12}$/.test(google.gads) ? google.gads : null;
+  const ga4Row = readRecord(google.ga4);
+  const ga4Id = typeof ga4Row?.id === "string" && /^G-[A-Z0-9]{6,12}$/.test(ga4Row.id) ? ga4Row.id : "";
+  const ga4 = ga4Id
+    ? {
+        id: ga4Id,
+        events: Array.isArray(ga4Row?.events)
+          ? ga4Row.events.filter((name): name is GoogleEventName => typeof name === "string" && (GOOGLE_EVENTS as readonly string[]).includes(name))
+          : [],
+      }
+    : null;
+  const codeRow = readRecord(google.code);
+  const head = typeof codeRow?.head === "string" ? codeRow.head : "";
+  const body = typeof codeRow?.body === "string" ? codeRow.body : "";
+  const code = head.trim() || body.trim() ? { head, body } : null;
+  if (!gtm && !ga4 && !gads && !code) return null;
+  return { gtm, ga4, gads, code, currency: currencyCode(google.currency) || "ILS" };
 }
 
 export async function recordMetaEvent(input: {

@@ -1,5 +1,6 @@
 "use client";
 
+import { googleTrack } from "@/lib/google-tags";
 import type { MetaEventName, MetaPixelConfig } from "@/lib/meta-events";
 
 type Fbq = ((...args: unknown[]) => void) & { callMethod?: (...args: unknown[]) => void; queue?: unknown[][]; loaded?: boolean; version?: string; push?: unknown };
@@ -54,10 +55,15 @@ export function startMetaPixel(next: MetaPixelConfig | null) {
   if (next && next.events.length) loadPixel(next.pixelId);
   const queued = waiting;
   waiting = [];
-  for (const item of queued) metaTrack(item.name, item.data, item.options);
+  for (const item of queued) sendMeta(item.name, item.data, item.options);
 }
 
 export function metaTrack(name: MetaEventName, data: MetaEventData = {}, options: { eventId?: string; browserOnly?: boolean } = {}) {
+  googleTrack(name, data, options.eventId);
+  sendMeta(name, data, options);
+}
+
+function sendMeta(name: MetaEventName, data: MetaEventData, options: { eventId?: string; browserOnly?: boolean }) {
   if (!started) {
     if (waiting.length < 20) waiting.push({ name, data, options });
     return;

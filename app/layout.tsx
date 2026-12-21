@@ -6,8 +6,9 @@ import { SiteProvider } from "@/components/site";
 import { Shell } from "@/components/shell";
 import { StorePopupSlot } from "@/components/store-popup-slot";
 import { loadPublicCatalog } from "@/lib/catalog";
+import { GoogleTags } from "@/components/google-tags";
 import { MetaPixel } from "@/components/meta-pixel";
-import { loadShopMeta, loadShopQuiz } from "@/lib/storely-shop";
+import { loadShopGoogle, loadShopMeta, loadShopQuiz } from "@/lib/storely-shop";
 import { loadPublicEvents } from "@/lib/cms-events";
 import { trackRenderedPageView } from "@/lib/storely-track";
 
@@ -29,7 +30,7 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   await trackRenderedPageView();
   const host = (await headers()).get("host");
-  const [result, events, quiz, meta] = await Promise.all([loadPublicCatalog(), loadPublicEvents(), loadShopQuiz(host), loadShopMeta(host)]);
+  const [result, events, quiz, meta, google] = await Promise.all([loadPublicCatalog(), loadPublicEvents(), loadShopQuiz(host), loadShopMeta(host), loadShopGoogle(host)]);
   const helloCookie = (await cookies()).get("oli_hello")?.value ?? "";
   let hello = "";
   try { hello = decodeURIComponent(helloCookie).trim().slice(0, 40); } catch { hello = ""; }
@@ -47,6 +48,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <Suspense fallback={null}>
               <StorePopupSlot />
             </Suspense>
+            <GoogleTags config={google} />
             <Suspense fallback={null}>
               <MetaPixel config={meta} />
             </Suspense>
