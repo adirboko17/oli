@@ -52,6 +52,7 @@ export type CatalogProduct = {
   badge: string;
   badgeHidden: boolean;
   saleBadge: string;
+  saleEndsOn: string | null;
   codeOffer: CatalogCodeOffer | null;
   headline: { mode: "single" | "split"; subtitle: string };
   seoTitle: string;

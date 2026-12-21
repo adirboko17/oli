@@ -77,6 +77,7 @@ async function parseProduct(value: unknown): Promise<CatalogProduct | null> {
   const sale = parseOffer(row.sale);
   const codeOffer = parseOffer(row.codeOffer);
   const was = money(record(row.sale)?.was);
+  const endsOn = text(record(row.sale)?.endsOn);
   const bundles = parseBundles(row.merch);
   return {
     id: row.id,
@@ -98,6 +99,7 @@ async function parseProduct(value: unknown): Promise<CatalogProduct | null> {
     badge: badgeLabel(row.merch),
     badgeHidden: badgeHidden(row.merch),
     saleBadge: sale?.badge ?? "",
+    saleEndsOn: sale && /^\d{4}-\d{2}-\d{2}$/.test(endsOn) ? endsOn : null,
     codeOffer: codeOffer?.code ? codeOffer : null,
     headline: parseHeadline(row.merch),
     seoTitle: seoText(row.merch, "title", 70),
