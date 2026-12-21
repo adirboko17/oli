@@ -34,73 +34,34 @@ function requestPath(headerList: Headers, fallback: string) {
   return fallback;
 }
 
-export async function trackRenderedPageView() {
-  const headerList = await headers();
-  if (headerList.get("next-router-prefetch") === "1") return;
-  if (headerList.get("next-router-segment-prefetch")) return;
-  const purpose = `${headerList.get("purpose") ?? ""} ${headerList.get("sec-purpose") ?? ""}`;
-  if (purpose.includes("prefetch")) return;
+const BOT_AGENT =
+  /bot|crawl|spider|slurp|scrap|externalhit|externalagent|facebookcatalog|headless|lighthouse|pagespeed|preview|monitor|uptime|python|curl|wget|axios|node-fetch|undici|go-http|java\/|okhttp|httpclient|libwww|phantom|selenium|puppeteer|playwright/i;
 
-  const jar = await cookies();
-  const snapshot = {
-    host: headerList.get("host"),
-    visitorHeader: headerList.get("x-storely-visitor"),
-    visitorCookie: jar.get(VISITOR_COOKIE)?.value ?? null,
-    nextUrl: headerList.get("next-url"),
-    referer: headerList.get("referer"),
-    pathHeader: headerList.get("x-storely-path"),
-    country: headerList.get("x-vercel-ip-country"),
-    city: headerList.get("x-vercel-ip-city"),
-  };
-
-  after(() => recordRenderedPageView(snapshot));
+export function isBotAgent(agent: string | null) {
+  return !agent || !agent.includes("Mozilla/") || BOT_AGENT.test(agent);
 }
 
-function recordRenderedPageView(snapshot: {
-  host: string | null;
-  visitorHeader: string | null;
-  visitorCookie: string | null;
-  nextUrl: string | null;
-  referer: string | null;
-  pathHeader: string | null;
-  country: string | null;
-  city: string | null;
-}) {
-  const hostname = requestHostname(snapshot.host);
-  const visitorKey = validVisitorKey(snapshot.visitorHeader)
-    ? snapshot.visitorHeader
-    : validVisitorKey(snapshot.visitorCookie)
-      ? snapshot.visitorCookie
-      : createVisitorKey();
-  if (!validVisitorKey(snapshot.visitorHeader) && !validVisitorKey(snapshot.visitorCookie)) {
-    console.error("Storely page_view visitor cookie was missing on the page render");
-  }
-  const headerList = new Headers();
-  if (snapshot.nextUrl) headerList.set("next-url", snapshot.nextUrl);
-  if (snapshot.referer) headerList.set("referer", snapshot.referer);
-  const path = decodePath(snapshot.pathHeader) || requestPath(headerList, "/");
-  const country = place(snapshot.country);
-  const city = place(snapshot.city);
-  return recordStorefrontEvent({
-    eventName: "page_view",
-    hostname,
-    visitorKey,
-    path,
-    country,
-    city,
-  }).then(() => {
-    if (path !== "/checkout") return;
-    return recordStorefrontEvent({
-      eventName: "begin_checkout",
-      hostname,
-      visitorKey,
-      path,
-      country,
-      city,
-    });
-  }).catch((error) => {
-    console.error("Storely event failed", error instanceof Error ? error.name : "Error");
-  });
+export async function trackBrowserPageView(rawPath: string) {
+  const headerList = await headers();
+  if (isBotAgent(headerList.get("user-agent"))) return;
+  const visitorKey = (await cookies()).get(VISITOR_COOKIE)?.value;
+  if (!validVisitorKey(visitorKey)) return;
+
+  const hostname = requestHostname(headerList.get("host"));
+  const path = (decodePath(rawPath.split("?")[0]?.split("#")[0] ?? "") || "/").slice(0, 300);
+  const country = place(headerList.get("x-vercel-ip-country"));
+  const city = place(headerList.get("x-vercel-ip-city"));
+
+  after(() =>
+    recordStorefrontEvent({ eventName: "page_view", hostname, visitorKey, path, country, city })
+      .then(() => {
+        if (path !== "/checkout") return;
+        return recordStorefrontEvent({ eventName: "begin_checkout", hostname, visitorKey, path, country, city });
+      })
+      .catch((error) => {
+        console.error("Storely event failed", error instanceof Error ? error.name : "Error");
+      }),
+  );
 }
 
 export async function trackVisitorEvent(eventName: StorefrontEventName, path?: string, amount?: number) {

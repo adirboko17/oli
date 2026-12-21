@@ -10,7 +10,7 @@ import { GoogleTags } from "@/components/google-tags";
 import { MetaPixel } from "@/components/meta-pixel";
 import { loadShopFreeShipping, loadShopGoogle, loadShopMeta, loadShopQuiz } from "@/lib/storely-shop";
 import { loadPublicEvents } from "@/lib/cms-events";
-import { trackRenderedPageView } from "@/lib/storely-track";
+import { VisitTracker } from "@/components/visit-tracker";
 
 export async function generateMetadata(): Promise<Metadata> {
   const result = await loadPublicCatalog();
@@ -28,7 +28,6 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  await trackRenderedPageView();
   const host = (await headers()).get("host");
   const [result, events, quiz, meta, google, freeShippingFrom] = await Promise.all([loadPublicCatalog(), loadPublicEvents(), loadShopQuiz(host), loadShopMeta(host), loadShopGoogle(host), loadShopFreeShipping(host)]);
   const helloCookie = (await cookies()).get("oli_hello")?.value ?? "";
@@ -48,6 +47,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <Suspense fallback={null}>
               <StorePopupSlot />
             </Suspense>
+            <VisitTracker />
             <GoogleTags config={google} />
             <Suspense fallback={null}>
               <MetaPixel config={meta} />

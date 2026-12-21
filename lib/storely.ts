@@ -1,4 +1,4 @@
-import { NextResponse, type NextRequest } from "next/server";
+import type { NextRequest } from "next/server";
 
 const ALLOWED_HOSTS = new Set(["oli-eosin.vercel.app", "olisafecare.com"]);
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
@@ -56,13 +56,6 @@ export function isStorelyHost(hostname: string): boolean {
   return ALLOWED_HOSTS.has(hostname);
 }
 
-function isPrefetch(request: NextRequest): boolean {
-  if (request.headers.get("next-router-prefetch") === "1") return true;
-  if (request.headers.get("x-middleware-prefetch") === "1") return true;
-  const purpose = `${request.headers.get("purpose") ?? ""} ${request.headers.get("sec-purpose") ?? ""}`;
-  return purpose.includes("prefetch");
-}
-
 export function ensureVisitor(request: NextRequest): { key: string; isNew: boolean } {
   const current = request.cookies.get(VISITOR_COOKIE)?.value;
   if (validVisitorKey(current)) return { key: current, isNew: false };
@@ -70,16 +63,6 @@ export function ensureVisitor(request: NextRequest): { key: string; isNew: boole
   request.cookies.set(VISITOR_COOKIE, key);
   request.headers.set("x-storely-visitor", key);
   return { key, isNew: true };
-}
-
-function placeName(value: string | null): string {
-  const raw = value?.trim() ?? "";
-  if (!raw) return "";
-  try {
-    return decodeURIComponent(raw);
-  } catch {
-    return raw;
-  }
 }
 
 function eventBody(event: StorefrontEvent, trackingKey: string): Record<string, string | number> {
@@ -144,42 +127,5 @@ export async function recordStorefrontEvent(event: StorefrontEvent): Promise<voi
   if (!response.ok) {
     const detail = await response.text().catch(() => "");
     console.error("Storely event was not recorded", response.status, detail.slice(0, 200));
-  }
-}
-
-export async function trackPageView(request: NextRequest, response: NextResponse): Promise<void> {
-  if (request.method !== "GET" || isPrefetch(request)) return;
-  if (response.status >= 300 && response.status < 400) return;
-  // A full document render records the visit next to the catalog load.
-  if (request.headers.get("rsc") !== "1") return;
-
-  const hostname = requestHostname(request.headers.get("host"));
-  const visitor = ensureVisitor(request);
-  if (visitor.isNew) response.cookies.set(VISITOR_COOKIE, visitor.key, visitorCookieOptions());
-
-  const country = placeName(request.headers.get("x-vercel-ip-country"));
-  const city = placeName(request.headers.get("x-vercel-ip-city"));
-  const path = request.nextUrl.pathname;
-  try {
-    await recordStorefrontEvent({
-      eventName: "page_view",
-      hostname,
-      visitorKey: visitor.key,
-      path,
-      country,
-      city,
-    });
-    if (path === "/checkout") {
-      await recordStorefrontEvent({
-        eventName: "begin_checkout",
-        hostname,
-        visitorKey: visitor.key,
-        path,
-        country,
-        city,
-      });
-    }
-  } catch (error) {
-    console.error("Storely event failed", error instanceof Error ? error.name : "Error");
   }
 }

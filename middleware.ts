@@ -1,8 +1,8 @@
-import { after, NextResponse, type NextRequest } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { articleRedirectPath, articleSlugForPath, normalizeArticlePath } from "@/lib/article-paths";
 import { legacyProductRedirect, productPageRewrite } from "@/lib/catalog-model";
 import { updateSession } from "@/lib/supabase/middleware";
-import { ensureVisitor, trackPageView, VISITOR_COOKIE, visitorCookieOptions } from "@/lib/storely";
+import { ensureVisitor, VISITOR_COOKIE, visitorCookieOptions } from "@/lib/storely";
 
 function photosProCatalogRequest(request: NextRequest) {
   if (request.nextUrl.pathname !== "/products") return false;
@@ -26,7 +26,6 @@ export async function middleware(request: NextRequest) {
   request.headers.set("x-storely-visitor", visitor.key);
   const response = await updateSession(request);
   if (visitor.isNew) response.cookies.set(VISITOR_COOKIE, visitor.key, visitorCookieOptions());
-  after(() => trackPageView(request, response));
 
   if (request.headers.get("x-article-internal") === "1" || request.headers.get("x-product-internal") === "1") return response;
 
