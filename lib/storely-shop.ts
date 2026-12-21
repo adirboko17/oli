@@ -147,9 +147,9 @@ const readShopContent = unstable_cache(
     const { record, responseOk } = await shopRecord(hostname);
     if (!responseOk || record?.ok !== true) throw new Error("Storely shop unavailable");
     const tracking = readRecord(record.tracking);
-    return { popups: record.popups ?? [], posts: Array.isArray(record.posts) ? record.posts : [], quiz: record.quiz ?? null, meta: tracking?.meta ?? null, google: tracking?.google ?? null };
+    return { popups: record.popups ?? [], posts: Array.isArray(record.posts) ? record.posts : [], quiz: record.quiz ?? null, meta: tracking?.meta ?? null, google: tracking?.google ?? null, freeShippingFrom: amount(record.freeShippingFrom) };
   },
-  ["storely-shop-content-v4"],
+  ["storely-shop-content-v5"],
   { revalidate: 60 },
 );
 
@@ -404,6 +404,14 @@ export async function loadShopMeta(hostHeader: string | null): Promise<MetaPixel
     ? meta.events.filter((name): name is MetaEventName => typeof name === "string" && (META_EVENTS as readonly string[]).includes(name))
     : [];
   return { pixelId, events, currency: currencyCode(meta?.currency) || "ILS" };
+}
+
+/** The minimum order of the store's automatic free-shipping discount, or null when it has none. */
+export async function loadShopFreeShipping(hostHeader: string | null) {
+  const hostname = await storefrontHost(hostHeader);
+  if (!hostname) return null;
+  const from = (await loadShopContent(hostname))?.freeShippingFrom;
+  return from != null && from >= 0 ? from : null;
 }
 
 export async function loadShopGoogle(hostHeader: string | null): Promise<GoogleTagsConfig | null> {

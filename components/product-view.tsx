@@ -11,7 +11,7 @@ import ProductFAQ from "@/components/contact/ProductFAQ";
 import InciList from "@/components/product/InciList";
 import { FF, fmt } from "@/lib/format";
 import { oliminiBundleOffer } from "@/lib/olimini-kits";
-import { FREE_SHIPPING_FROM, isGiftLineId } from "@/lib/shipping";
+import { isGiftLineId } from "@/lib/shipping";
 import { Hx } from "@/components/hx";
 import { useSite } from "@/components/site";
 import { FirstOrderLine } from "@/components/final/FooterAndPromo";
@@ -20,7 +20,7 @@ import { useOliUser } from "@/lib/account-session";
 import { metaTrack } from "@/lib/meta-pixel";
 
 export function ProductView({ product, related, initialGiftAmount }: { product: CatalogProduct; related: CatalogProduct[]; initialGiftAmount?: string }) {
-  const { wide, headerH, add, items, products, collections } = useSite();
+  const { wide, headerH, add, items, products, collections, freeShippingFrom } = useSite();
   const phone = usePhoneLayout();
   const user = useOliUser();
   const { openQuiz, finished } = usePromoGate();
@@ -302,7 +302,7 @@ export function ProductView({ product, related, initialGiftAmount }: { product: 
           </div>
           {giftAmounts.length === 0 && giftMax == null ? (
             <>
-              <span style={{ fontSize: 14, color: "#6E5650" }}>{cartTotal + line >= FREE_SHIPPING_FROM ? "✓ מגיע לך משלוח חינם" : `משלוח חינם בהזמנה מעל ${FREE_SHIPPING_FROM} ש״ח`}</span>
+              {freeShippingFrom != null ? <span style={{ fontSize: 14, color: "#6E5650" }}>{cartTotal + line >= freeShippingFrom ? "✓ מגיע לך משלוח חינם" : `משלוח חינם בהזמנה מעל ${freeShippingFrom} ש״ח`}</span> : null}
               {!user && !finished && <FirstOrderLine onOpen={openQuiz} />}
             </>
           ) : null}

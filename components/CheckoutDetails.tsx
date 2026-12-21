@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { formatMoney, formatShippingPrice, FREE_SHIPPING_FROM, isGiftLineId, isPickupZone, shippingAfterFreeThreshold, type ShippingChoice } from '@/lib/shipping';
+import { formatMoney, formatShippingPrice, isGiftLineId, isPickupZone, type ShippingChoice } from '@/lib/shipping';
 import './CheckoutDetails.css';
 
 /* Oli: details & shipping page (step 2 of 3: cart → details & shipping → payment) */
@@ -29,6 +29,7 @@ type Props = {
   onAddGift?: (item: CheckoutItem) => void;        // product-for-product code: the gift joins the cart before the total is shown
   onPay: (data: CheckoutPayload) => void | Promise<void>; // creates the order and redirects to the payment provider
   bundleSavings?: number;
+  freeShippingFrom?: number | null;
 };
 
 const fmt = (n: number) => '₪ ' + (Math.round(n * 10) / 10).toLocaleString('he-IL');
@@ -187,7 +188,7 @@ function readAddedGift(value: unknown): CheckoutItem | null {
 const BUNDLE_CODE = 'הקוד לא חל כי המוצר הנדרש נקנה במארז';
 
 export default function CheckoutDetails({
-  items, shippingMethods, currency, user, onEditCart, onLogin, onAddGift, onPay, bundleSavings = 0,
+  items, shippingMethods, currency, user, onEditCart, onLogin, onAddGift, onPay, bundleSavings = 0, freeShippingFrom = null,
 }: Props) {
   const [f, setF] = useState({
     name: user?.name || '', phone: user?.phone || '', email: user?.email || '',
@@ -285,7 +286,7 @@ export default function CheckoutDetails({
   const physicalMerchandise = Math.max(0, Math.round((merchandise - giftMerchandise) * 100) / 100);
   const locked = quote?.saleLocked === true;
   const digital = items.length > 0 && items.every((item) => isGiftLineId(item.id));
-  const freeShipping = !locked && !digital && physicalMerchandise >= FREE_SHIPPING_FROM;
+  const freeShipping = !locked && !digital && freeShippingFrom != null && physicalMerchandise >= freeShippingFrom;
   const selected = shippingMethods.find((method) => method.name === shippingName) ?? null;
   const calcShip = selected?.name || shippingMethods[0]?.name || '';
   const quoteForChoice = !!quote && (digital || (!!selected && quoteShip === selected.name));
@@ -295,7 +296,7 @@ export default function CheckoutDetails({
   const amountDue = !quote
     ? null
     : quoteForChoice
-      ? (locked ? quote.total : shippingAfterFreeThreshold(physicalMerchandise, quote.shipping ?? selected?.price ?? 0, quote.total).total)
+      ? quote.total
       : Math.round((beforeShipping + (selected && !freeShipping ? selected.price : 0)) * 100) / 100;
   const pickup = selected ? isPickupZone(selected.zone) : false;
   const payCurrency = quote?.currency || currency;
@@ -705,7 +706,7 @@ export default function CheckoutDetails({
                 <div><span>סכום ביניים</span><span>{fmt(Math.round((subtotal + saleSavings) * 100) / 100)}</span></div>
                 {saleSavings > 0 && <div className="ck-totals__disc"><span>מבצע {saleBadge}</span><span>−{fmt(saleSavings)}</span></div>}
                 {quote && quote.saleCustom > 0 && <div><span>סכום חופשי</span><span>{formatMoney(quote.saleCustom, payCurrency)}</span></div>}
-                <div><span>משלוח{digital ? ' · דיגיטלי' : selected ? ` · ${selected.name}` : ''}</span><span>{digital ? formatShippingPrice(0, payCurrency) : !selected ? 'לבחירה' : quoteForChoice && quote ? formatShippingPrice(locked && quote.shipping != null ? quote.shipping : freeShipping ? 0 : (quote.shipping ?? selected.price), payCurrency) : formatShippingPrice(freeShipping ? 0 : selected.price, currency)}</span></div>
+                <div><span>משלוח{digital ? ' · דיגיטלי' : selected ? ` · ${selected.name}` : ''}</span><span>{digital ? formatShippingPrice(0, payCurrency) : !selected ? 'לבחירה' : quoteForChoice && quote ? formatShippingPrice(quote.shipping ?? selected.price, payCurrency) : formatShippingPrice(freeShipping ? 0 : selected.price, currency)}</span></div>
                 {bundleSavings > 0 && !quote && <div className="ck-totals__disc"><span>הנחת חבילה</span><span>−{fmt(bundleSavings)}</span></div>}
                 {quote && quote.discount > 0 && <div className="ck-totals__disc"><span>הנחה{quote.discountCode ? ` (${quote.discountCode})` : ''}</span><span>−{formatMoney(quote.discount, payCurrency)}</span></div>}
                 {giftMerchandise > 0 && <span className="ck-totals__note">הנחת האתר לא חלה על כרטיס מתנה</span>}

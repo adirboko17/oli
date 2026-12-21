@@ -53,6 +53,7 @@ type Site = {
   collections: CatalogCollection[];
   events: OliEvent[];
   storeName: string;
+  freeShippingFrom: number | null;
   items: CartItem[];
   cartCount: number;
   add: (item: CartDraft, qty?: number, quiet?: boolean) => void;
@@ -94,7 +95,7 @@ function allowScroll(target: EventTarget | null) {
   return target instanceof Element && !!target.closest("[data-scroll-lock-allow]");
 }
 
-export function SiteProvider({ children, products, collections, events, storeName }: { children: ReactNode; products: CatalogProduct[]; collections: CatalogCollection[]; events: OliEvent[]; storeName: string }) {
+export function SiteProvider({ children, products, collections, events, storeName, freeShippingFrom }: { children: ReactNode; products: CatalogProduct[]; collections: CatalogCollection[]; events: OliEvent[]; storeName: string; freeShippingFrom: number | null }) {
   const path = usePathname();
   const headerRef = useRef<HTMLElement | null>(null);
   const [mobile, setMobile] = useState(false);
@@ -278,9 +279,9 @@ export function SiteProvider({ children, products, collections, events, storeNam
       mobile, wide, headerH, setHeaderH, headerRef, menu, toggleMenu,
       closeMenu: () => setMenu(false),
       search, q, setQ, openSearch, account, accTab, setAccTab, openAccount,
-      cartOpen, openCart, closeCart, closeAll, products, collections, events, storeName, items, cartCount, add, setQty, replaceCart, clearCart,
+      cartOpen, openCart, closeCart, closeAll, products, collections, events, storeName, freeShippingFrom, items, cartCount, add, setQty, replaceCart, clearCart,
     }),
-    [mobile, wide, headerH, menu, toggleMenu, search, q, openSearch, account, accTab, openAccount, cartOpen, openCart, closeCart, closeAll, products, collections, events, storeName, items, cartCount, add, setQty, replaceCart, clearCart],
+    [mobile, wide, headerH, menu, toggleMenu, search, q, openSearch, account, accTab, openAccount, cartOpen, openCart, closeCart, closeAll, products, collections, events, storeName, freeShippingFrom, items, cartCount, add, setQty, replaceCart, clearCart],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

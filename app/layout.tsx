@@ -8,7 +8,7 @@ import { StorePopupSlot } from "@/components/store-popup-slot";
 import { loadPublicCatalog } from "@/lib/catalog";
 import { GoogleTags } from "@/components/google-tags";
 import { MetaPixel } from "@/components/meta-pixel";
-import { loadShopGoogle, loadShopMeta, loadShopQuiz } from "@/lib/storely-shop";
+import { loadShopFreeShipping, loadShopGoogle, loadShopMeta, loadShopQuiz } from "@/lib/storely-shop";
 import { loadPublicEvents } from "@/lib/cms-events";
 import { trackRenderedPageView } from "@/lib/storely-track";
 
@@ -30,7 +30,7 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   await trackRenderedPageView();
   const host = (await headers()).get("host");
-  const [result, events, quiz, meta, google] = await Promise.all([loadPublicCatalog(), loadPublicEvents(), loadShopQuiz(host), loadShopMeta(host), loadShopGoogle(host)]);
+  const [result, events, quiz, meta, google, freeShippingFrom] = await Promise.all([loadPublicCatalog(), loadPublicEvents(), loadShopQuiz(host), loadShopMeta(host), loadShopGoogle(host), loadShopFreeShipping(host)]);
   const helloCookie = (await cookies()).get("oli_hello")?.value ?? "";
   let hello = "";
   try { hello = decodeURIComponent(helloCookie).trim().slice(0, 40); } catch { hello = ""; }
@@ -43,7 +43,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       </head>
       <body>
         {result.status === "ready" ? (
-          <SiteProvider products={result.catalog.products} collections={result.catalog.collections} events={events} storeName={result.catalog.name}>
+          <SiteProvider products={result.catalog.products} collections={result.catalog.collections} events={events} storeName={result.catalog.name} freeShippingFrom={freeShippingFrom}>
             <Shell hello={hello} quiz={quiz}>{children}</Shell>
             <Suspense fallback={null}>
               <StorePopupSlot />

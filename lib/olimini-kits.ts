@@ -1,6 +1,5 @@
 import { productComingSoon } from "@/lib/product-launch";
 import type { CatalogCollection, CatalogProduct } from "@/lib/catalog-model";
-import { shippingAfterFreeThreshold } from "@/lib/shipping";
 
 export const OLIMINI_KIT_PRICE = 219;
 export const OLIMINI_TOGO_PRICE = 59.9;
@@ -104,7 +103,5 @@ export function totalAfterOliminiBundle(input: {
 }) {
   const merchandise = moneyRound(input.merchandise - input.savings);
   const total = moneyRound(input.total - input.savings);
-  if (input.saleLocked) return { merchandise, shipping: input.shipping, total };
-  const waived = shippingAfterFreeThreshold(merchandise, input.shipping, total);
-  return { merchandise, shipping: waived.shipping, total: waived.total };
+  return { merchandise, shipping: input.shipping, total };
 }

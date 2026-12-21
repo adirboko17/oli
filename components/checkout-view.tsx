@@ -195,6 +195,7 @@ export function CheckoutView({ shippingMethods, currency, recovered = null }: { 
       onLogin={site.openAccount}
       onAddGift={(gift) => site.add({ id: gift.id, name: gift.name, sub: gift.sub, price: gift.price, image: gift.image || null }, gift.qty, true)}
       bundleSavings={oliminiBundleOffer(site.products, site.collections, items).amount}
+      freeShippingFrom={site.freeShippingFrom}
       onPay={onPay}
     />
   );

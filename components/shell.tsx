@@ -11,7 +11,7 @@ import { productComingSoon } from "@/lib/product-launch";
 import { catalogLineSale, customerTags, giftPriceLabel, openGiftMax, productBlurb, productCardSub, productHref, productImage, productSoldOut, type CatalogProduct } from "@/lib/catalog-model";
 import { FF, fmt } from "@/lib/format";
 import { oliminiBundleOffer } from "@/lib/olimini-kits";
-import { FREE_SHIPPING_FROM, isGiftLineId } from "@/lib/shipping";
+import { freeShippingGap, isGiftLineId } from "@/lib/shipping";
 import { Hx } from "@/components/hx";
 import {
   IconBag, IconSearch, IconUser,
@@ -27,7 +27,9 @@ import { PromoGate } from "@/components/promo/promo-gate";
 import { SiteFooter } from "@/components/final/FooterAndPromo";
 import { HeaderContactLink } from "@/components/contact/ContactPage";
 
-const PROMO = [`משלוח חינם בהזמנה מעל ${FREE_SHIPPING_FROM} ש״ח`, "5% הנחה בהזמנה הראשונה לנרשמות", "בטוח לשימוש בהריון ולאחר לידה"];
+function promoMessages(freeShippingFrom: number | null) {
+  return [freeShippingFrom ? `משלוח חינם בהזמנה מעל ${freeShippingFrom} ש״ח` : "", "5% הנחה בהזמנה הראשונה לנרשמות", "בטוח לשימוש בהריון ולאחר לידה"].filter(Boolean);
+}
 const POPULAR = ["סימני מתיחה", "שמן עיסוי", "הנקה", "מארזי מתנה", "ספרים"];
 
 const social = {
@@ -36,10 +38,12 @@ const social = {
 } as const;
 
 function Promo() {
+  const { freeShippingFrom } = useSite();
+  const messages = promoMessages(freeShippingFrom);
   const row = (key: string) => (
     <div key={key} style={{ display: "flex", alignItems: "center", gap: 24, paddingRight: 24 }}>
       {[0, 1].map((copy) =>
-        PROMO.map((m, i) => (
+        messages.map((m, i) => (
           <span key={copy + "-" + i} style={{ display: "contents" }}>
             <span dir="rtl" style={{ whiteSpace: "nowrap" }}>{m}</span>
             <span style={{ color: "#C9A08A", fontSize: 10 }}>✦</span>
@@ -51,8 +55,12 @@ function Promo() {
   return (
     <>
       <div className="promo-desk" style={{ background: "#F3D9C6", color: "#3A2826", fontSize: 13, letterSpacing: ".04em", display: "flex", justifyContent: "center", gap: 28, padding: "9px 16px", flexWrap: "wrap" }}>
-        <span>משלוח חינם בהזמנה מעל {FREE_SHIPPING_FROM} ש״ח</span>
-        <span style={{ opacity: 0.5 }}>·</span>
+        {freeShippingFrom ? (
+          <>
+            <span>משלוח חינם בהזמנה מעל {freeShippingFrom} ש״ח</span>
+            <span style={{ opacity: 0.5 }}>·</span>
+          </>
+        ) : null}
         <span>5% הנחה בהזמנה הראשונה לנרשמות</span>
       </div>
       <div className="promo-mob" style={{ background: "#F3D9C6", color: "#3A2826", fontSize: 13, letterSpacing: ".04em", overflow: "hidden", height: 36, alignItems: "center", direction: "ltr", WebkitMaskImage: "linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)", maskImage: "linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)" }}>
@@ -534,11 +542,8 @@ function Soft({ label, value, onChange, placeholder, type, ltr, center }: { labe
 }
 
 const textBtn: CSSProperties = { background: "transparent", border: 0, padding: 0, fontSize: 14, color: "#A85A3A", textDecoration: "underline" };
-const FREE_SHIPPING = FREE_SHIPPING_FROM;
-
-function shippingCompanions(products: CatalogProduct[], items: { id: string }[], total: number) {
-  const gap = FREE_SHIPPING - total;
-  if (gap <= 0) return [];
+function shippingCompanions(products: CatalogProduct[], items: { id: string }[], gap: number | null) {
+  if (gap == null || gap <= 0) return [];
   const inCart = new Set(items.map((item) => item.id));
   const categories = new Set(products.flatMap((product) => inCart.has(product.id) && product.category.trim() ? [product.category.trim()] : []));
   const pool = products.filter((product) => !productComingSoon(product) && !inCart.has(product.id) && product.price > 0 && !giftPriceLabel(product) && openGiftMax(product.tags) == null && !productSoldOut(product));
@@ -563,8 +568,8 @@ function CartDrawer() {
   const total = Math.max(0, Math.round((listTotal - bundle.amount) * 100) / 100);
   const digitalCart = site.items.length > 0 && site.items.every((item) => isGiftLineId(item.id));
   const physicalTotal = Math.max(0, Math.round((site.items.reduce((sum, item) => isGiftLineId(item.id) ? sum : sum + item.price * item.qty, 0) - bundle.amount) * 100) / 100);
-  const gap = digitalCart ? 0 : Math.max(0, FREE_SHIPPING - physicalTotal);
-  const companions = digitalCart ? [] : shippingCompanions(site.products, site.items, physicalTotal);
+  const gap = digitalCart ? 0 : freeShippingGap(site.freeShippingFrom, physicalTotal);
+  const companions = digitalCart ? [] : shippingCompanions(site.products, site.items, gap);
   const sales = new Map(site.items.map((item) => [item.id, catalogLineSale(site.products, item.id)]));
   const saleSavings = Math.round(site.items.reduce((sum, item) => {
     const sale = sales.get(item.id);
@@ -574,7 +579,8 @@ function CartDrawer() {
   const { present, visible } = useShown(site.cartOpen);
   if (!present) return null;
   const open = visible;
-  const ship = digitalCart ? "משלוח דיגיטלי · חינם" : gap === 0 ? "✓ מגיע לך משלוח חינם" : "עוד " + fmt(gap) + " ומקבלים משלוח חינם";
+  const ship = digitalCart ? "משלוח דיגיטלי · חינם" : gap == null ? "" : gap === 0 ? "✓ מגיע לך משלוח חינם" : "עוד " + fmt(gap) + " ומקבלים משלוח חינם";
+  const shipProgress = digitalCart || gap === 0 ? 100 : gap == null || !site.freeShippingFrom ? 0 : Math.min(100, (physicalTotal / site.freeShippingFrom) * 100);
   return (
     <>
       <div onClick={site.closeCart} style={backdrop(70, open)} />
@@ -587,15 +593,17 @@ function CartDrawer() {
           </div>
           <Hx as="button" onClick={site.closeCart} aria-label="סגירה" style={{ ...closeBtn, borderColor: "#E6D2C6" }} hover={{ background: "#3A2826", color: "#FFFFFF", borderColor: "#3A2826" }}>✕</Hx>
         </div>
-        <div style={{ margin: "0 24px", padding: "14px 16px", borderRadius: 16, background: "#FBF5F1", display: "flex", flexDirection: "column", gap: 10 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 14, color: "#3A2826" }}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A85A3A" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M3 7h11v9H3z" /><path d="M14 10h4l3 3v3h-7" /><circle cx="7" cy="17.5" r="1.6" /><circle cx="17" cy="17.5" r="1.6" /></svg>
-            <span>{ship}</span>
-          </div>
+        {ship ? (
+          <div style={{ margin: "0 24px", padding: "14px 16px", borderRadius: 16, background: "#FBF5F1", display: "flex", flexDirection: "column", gap: 10 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 14, color: "#3A2826" }}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A85A3A" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M3 7h11v9H3z" /><path d="M14 10h4l3 3v3h-7" /><circle cx="7" cy="17.5" r="1.6" /><circle cx="17" cy="17.5" r="1.6" /></svg>
+              <span>{ship}</span>
+            </div>
             <div style={{ height: 4, borderRadius: 2, background: "#EBDAD0", overflow: "hidden" }}>
-            <div style={{ height: "100%", borderRadius: 3, background: "#A85A3A", width: Math.min(100, ((digitalCart ? FREE_SHIPPING : physicalTotal) / FREE_SHIPPING) * 100) + "%", transition: "width .6s cubic-bezier(.2,.8,.2,1)" }} />
+              <div style={{ height: "100%", borderRadius: 3, background: "#A85A3A", width: shipProgress + "%", transition: "width .6s cubic-bezier(.2,.8,.2,1)" }} />
+            </div>
           </div>
-        </div>
+        ) : null}
         {!site.items.length ? (
           <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 14, padding: "40px 24px", textAlign: "center" }}>
             <span style={{ width: 76, height: 76, borderRadius: "50%", background: "#F8EFE9", display: "flex", alignItems: "center", justifyContent: "center", color: "#A85A3A" }}><IconBag size={30} /></span>
@@ -635,13 +643,13 @@ function CartDrawer() {
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 12, marginBottom: 12 }}>
                     <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
                       <span style={{ fontSize: 12, fontWeight: 600, letterSpacing: ".04em", color: "#A85A3A" }}>משלימים לסל</span>
-                      <span style={{ fontFamily: FF, fontWeight: 400, fontSize: 20, letterSpacing: "-.02em", lineHeight: 1.2 }}>עוד {fmt(gap)} למשלוח חינם</span>
+                      <span style={{ fontFamily: FF, fontWeight: 400, fontSize: 20, letterSpacing: "-.02em", lineHeight: 1.2 }}>עוד {fmt(gap ?? 0)} למשלוח חינם</span>
                     </div>
                   </div>
                   <div className="oli-ship-row">
                     {companions.map((product) => {
                       const image = productImage(product);
-                      const closes = product.price >= gap;
+                      const closes = product.price >= (gap ?? 0);
                       return (
                         <div key={product.id} style={{ flex: "0 0 148px", scrollSnapAlign: "start", display: "flex", flexDirection: "column", gap: 8, padding: 8, borderRadius: 16, background: "#FFFFFF", border: "1px solid #F1E5DD" }}>
                           <div style={{ position: "relative" }}>
