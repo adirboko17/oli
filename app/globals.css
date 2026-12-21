@@ -66,6 +66,45 @@ html[data-a11y-still] * { animation: none !important; transition: none !importan
 @keyframes oliPop { from { transform: scale(.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 @keyframes oliRise { from { transform: translateY(24px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
 
+.cookie-banner {
+  position: fixed;
+  z-index: 70;
+  left: clamp(12px, 2vw, 24px);
+  right: clamp(12px, 2vw, 24px);
+  bottom: clamp(12px, 2vw, 24px);
+  max-width: 440px;
+  margin-right: auto;
+  background: #fff;
+  color: #3a2826;
+  border: 1px solid #f1e5dd;
+  border-radius: 24px;
+  box-shadow: 0 24px 60px rgba(42, 28, 26, .22);
+  padding: clamp(18px, 3vw, 24px);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  animation: oliRise .45s cubic-bezier(.22, 1, .36, 1);
+}
+.cookie-banner__head { display: flex; align-items: center; gap: 12px; }
+.cookie-banner__icon { width: 40px; height: 40px; flex: none; border-radius: 50%; background: #fbf0e9; color: #a85a3a; display: flex; align-items: center; justify-content: center; }
+.cookie-banner__icon svg { width: 20px; height: 20px; }
+.cookie-banner__title { font-size: 19px; font-weight: 500; }
+.cookie-banner__text { font-size: 14px; line-height: 1.7; color: #4e3b37; margin: 0; }
+.cookie-banner__link { color: #a85a3a; text-decoration: underline; }
+.cookie-banner__actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.cookie-banner__btn { flex: 1; min-height: 46px; padding: 0 18px; border-radius: 999px; font-size: 15px; font-weight: 600; white-space: nowrap; border: 1px solid #e6d2c6; background: transparent; color: #3a2826; }
+.cookie-banner__btn.is-primary { border: 0; background: #3a2826; color: #fff; }
+@media (max-width: 767px) {
+  .cookie-banner { left: 10px; right: 10px; bottom: 10px; padding: 14px 16px; border-radius: 18px; gap: 10px; box-shadow: 0 12px 32px rgba(42, 28, 26, .18); }
+  .cookie-banner__head { gap: 8px; }
+  .cookie-banner__icon { width: 28px; height: 28px; }
+  .cookie-banner__icon svg { width: 15px; height: 15px; }
+  .cookie-banner__title { font-size: 16px; }
+  .cookie-banner__text { font-size: 12.5px; line-height: 1.55; }
+  .cookie-banner__actions { gap: 8px; }
+  .cookie-banner__btn { min-height: 38px; padding: 0 14px; font-size: 13.5px; }
+}
+
 @keyframes oliMarquee {
   from { transform: translateX(0); }
   to { transform: translateX(-50%); }
