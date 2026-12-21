@@ -113,7 +113,7 @@ export function SiteFooter({ hello = '' }: { hello?: string }) {
         </div>
       </div>
       <div className="ft__bottom">
-        <span>© {new Date().getFullYear()} Oli Safe Care · כל הזכויות שמורות</span>
+        <span>© {new Date().getFullYear()} Oli Safe Care · אייל שיינר בע״מ, ח.פ. 515077691 · כל הזכויות שמורות</span>
         <span className="ft__legal"><Link href="/terms">תקנון</Link><Link href="/privacy">פרטיות</Link><Link href="/accessibility">נגישות</Link><a href="/privacy" onClick={openCookies}>עוגיות</a></span>
       </div>
     </footer>
