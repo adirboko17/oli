@@ -11,6 +11,7 @@ import { MetaPixel } from "@/components/meta-pixel";
 import { loadShopFreeShipping, loadShopGoogle, loadShopMeta, loadShopQuiz } from "@/lib/storely-shop";
 import { loadPublicEvents } from "@/lib/cms-events";
 import { VisitTracker } from "@/components/visit-tracker";
+import { CookieBanner } from "@/components/cookie-banner";
 
 export async function generateMetadata(): Promise<Metadata> {
   const result = await loadPublicCatalog();
@@ -48,6 +49,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <StorePopupSlot />
             </Suspense>
             <VisitTracker />
+            <CookieBanner />
             <GoogleTags config={google} />
             <Suspense fallback={null}>
               <MetaPixel config={meta} />

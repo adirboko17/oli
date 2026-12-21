@@ -2,12 +2,13 @@
 
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
+import { marketingAllowed } from "@/lib/consent";
 
 export function VisitTracker() {
   const pathname = usePathname();
 
   useEffect(() => {
-    if (!pathname || navigator.webdriver) return;
+    if (!pathname || navigator.webdriver || !marketingAllowed()) return;
     fetch("/api/visit", {
       method: "POST",
       headers: { "content-type": "application/json" },

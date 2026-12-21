@@ -1,5 +1,6 @@
 "use client";
 
+import { marketingAllowed, onConsent } from "@/lib/consent";
 import { googleTrack } from "@/lib/google-tags";
 import type { MetaEventName, MetaPixelConfig } from "@/lib/meta-events";
 
@@ -52,7 +53,12 @@ function loadPixel(pixelId: string) {
 export function startMetaPixel(next: MetaPixelConfig | null) {
   config = next;
   started = true;
-  if (next && next.events.length) loadPixel(next.pixelId);
+  if (next && next.events.length && marketingAllowed()) loadPixel(next.pixelId);
+  onConsent((value) => {
+    if (value === "essential") window.fbq?.("consent", "revoke");
+    else if (window.fbq) window.fbq("consent", "grant");
+    else if (config && config.events.length) loadPixel(config.pixelId);
+  });
   const queued = waiting;
   waiting = [];
   for (const item of queued) sendMeta(item.name, item.data, item.options);
@@ -68,7 +74,7 @@ function sendMeta(name: MetaEventName, data: MetaEventData, options: { eventId?:
     if (waiting.length < 20) waiting.push({ name, data, options });
     return;
   }
-  if (!config || !config.events.includes(name) || !window.fbq) return;
+  if (!config || !config.events.includes(name) || !window.fbq || !marketingAllowed()) return;
   const eventId = options.eventId || newEventId(name);
   const params: Record<string, unknown> = {};
   if (data.value != null && Number.isFinite(data.value)) {

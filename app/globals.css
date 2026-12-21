@@ -64,6 +64,7 @@ html[data-a11y-font] body * { font-family: Arial, "Heebo", sans-serif !important
 html[data-a11y-still] * { animation: none !important; transition: none !important; }
 
 @keyframes oliPop { from { transform: scale(.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes oliRise { from { transform: translateY(24px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
 
 @keyframes oliMarquee {
   from { transform: translateX(0); }

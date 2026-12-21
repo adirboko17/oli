@@ -1,5 +1,6 @@
 "use client";
 
+import { marketingAllowed, onConsent } from "@/lib/consent";
 import type { MetaEventName } from "@/lib/meta-events";
 import type { GoogleEventName, GoogleTagsConfig } from "@/lib/google-events";
 import type { MetaEventData } from "@/lib/meta-pixel";
@@ -54,7 +55,26 @@ function injectHtml(html: string, target: HTMLElement) {
   }
 }
 
+function consentState(granted: boolean) {
+  const state = granted ? "granted" : "denied";
+  return { ad_storage: state, ad_user_data: state, ad_personalization: state, analytics_storage: state };
+}
+
+// Consent is a gtag command both GTM and gtag.js must see, so it goes into both layers.
+function pushConsent(kind: "default" | "update", granted: boolean) {
+  const state = consentState(granted);
+  for (const layer of [window.dataLayer, window[GTAG_LAYER]]) {
+    (function consent(..._args: unknown[]) {
+      layer!.push(arguments);
+    })("consent", kind, state);
+  }
+}
+
+let loaded = false;
+
 function loadTags(next: GoogleTagsConfig) {
+  if (loaded) return;
+  loaded = true;
   window.dataLayer = window.dataLayer || [];
   window[GTAG_LAYER] = window[GTAG_LAYER] || [];
   if (!window.gtag) {
@@ -63,6 +83,7 @@ function loadTags(next: GoogleTagsConfig) {
       window[GTAG_LAYER]!.push(arguments);
     };
   }
+  pushConsent("default", true);
   if (next.gtm) {
     window.dataLayer.push({ "gtm.start": Date.now(), event: "gtm.js" });
     loadScript(`https://www.googletagmanager.com/gtm.js?id=${next.gtm}`);
@@ -83,7 +104,16 @@ function loadTags(next: GoogleTagsConfig) {
 export function startGoogleTags(next: GoogleTagsConfig | null) {
   config = next;
   started = true;
-  if (next) loadTags(next);
+  if (next && marketingAllowed()) loadTags(next);
+  onConsent((value) => {
+    if (value === "essential") {
+      if (loaded) pushConsent("update", false);
+    } else if (loaded) {
+      pushConsent("update", true);
+    } else if (config) {
+      loadTags(config);
+    }
+  });
   const queued = waiting;
   waiting = [];
   for (const item of queued) googleTrack(item.name, item.data, item.eventId);
@@ -94,6 +124,7 @@ export function googleTrack(name: MetaEventName, data: MetaEventData = {}, event
     if (waiting.length < 20) waiting.push({ name, data, eventId });
     return;
   }
+  if (!loaded || !marketingAllowed()) return;
   if (!config || (!config.gtm && !config.ga4 && !config.gads)) return;
   const event = NAMES[name];
   const params: Record<string, unknown> = {};
