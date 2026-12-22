@@ -13,14 +13,27 @@ import { loadPublicEvents } from "@/lib/cms-events";
 import { VisitTracker } from "@/components/visit-tracker";
 import { CookieBanner } from "@/components/cookie-banner";
 
-export async function generateMetadata(): Promise<Metadata> {
-  const result = await loadPublicCatalog();
-  const name = result.status === "ready" ? result.catalog.name : "חנות";
-  return {
-    title: name,
-    description: name,
-  };
-}
+const SITE_URL = "https://www.olisafecare.com";
+const SITE_NAME = "Oli Safe Care";
+const SITE_TITLE = "Oli Safe Care | טיפוח בטוח להריון, לאחר לידה ולתינוקות";
+const SITE_DESCRIPTION = "מוצרי טיפוח בטוחים להריון, לאחר לידה ולתינוקות, שפותחו בשיתוף רופאים ומומחים. באישור משרד הבריאות, מבוססי מחקרים מדעיים ולא נוסו על בעלי חיים.";
+
+const siteJsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    { "@type": "WebSite", "@id": `${SITE_URL}/#website`, url: SITE_URL, name: SITE_NAME, alternateName: ["Oli", "אולי"], inLanguage: "he-IL" },
+    { "@type": "Organization", "@id": `${SITE_URL}/#organization`, url: SITE_URL, name: SITE_NAME, logo: `${SITE_URL}/assets/logo-brown.png`, sameAs: ["https://youtube.com/@olisafecare"] },
+  ],
+};
+
+export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  title: { default: SITE_TITLE, template: `%s | ${SITE_NAME}` },
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  openGraph: { type: "website", locale: "he_IL", url: SITE_URL, siteName: SITE_NAME, title: SITE_TITLE, description: SITE_DESCRIPTION },
+  twitter: { card: "summary_large_image", title: SITE_TITLE, description: SITE_DESCRIPTION },
+};
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -40,6 +53,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;500;700&family=Google+Sans:wght@400;500;700&family=Heebo:wght@300;400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet" />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(siteJsonLd) }} />
       </head>
       <body>
         {result.status === "ready" ? (
