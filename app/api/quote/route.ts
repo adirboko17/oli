@@ -2,9 +2,8 @@ import { NextResponse } from "next/server";
 import { checkoutGiftLine, isGiftLine, resolvePrice, storefrontLines } from "@/lib/checkout-lines";
 import { loadPublicCatalog } from "@/lib/catalog";
 import { lookupGiftCard } from "@/lib/gift-cards";
-import { quoteWithKit } from "@/lib/kit-quote";
 import { moneyRound } from "@/lib/olimini-kits";
-import { loadShopShipping } from "@/lib/storely-shop";
+import { loadShopShipping, quoteCheckout } from "@/lib/storely-shop";
 
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
@@ -67,10 +66,7 @@ export async function POST(request: Request) {
   const lines = storefrontLines(catalog.catalog.products, items);
   if (!lines.ok) return NextResponse.json({ ok: false, message: "המוצר לא זמין להזמנה" }, { status: 400 });
 
-  const { quoted } = await quoteWithKit({
-    products: catalog.catalog.products,
-    collections: catalog.catalog.collections,
-    items,
+  const quoted = await quoteCheckout({
     hostHeader: request.headers.get("host"),
     shippingName,
     lines: lines.lines,

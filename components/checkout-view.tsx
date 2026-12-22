@@ -8,7 +8,6 @@ import { readUser, saveOrder, useOliUser } from "@/lib/account-session";
 import { catalogLineSale, findCartProduct } from "@/lib/catalog-model";
 import { metaTrack } from "@/lib/meta-pixel";
 import { FF, fmt } from "@/lib/format";
-import { oliminiBundleOffer } from "@/lib/olimini-kits";
 import { isGiftLineId, isPickupZone, type ShippingChoice } from "@/lib/shipping";
 
 export type RecoveredCheckout = {
@@ -194,7 +193,6 @@ export function CheckoutView({ shippingMethods, currency, recovered = null }: { 
       onEditCart={site.openCart}
       onLogin={site.openAccount}
       onAddGift={(gift) => site.add({ id: gift.id, name: gift.name, sub: gift.sub, price: gift.price, image: gift.image || null }, gift.qty, true)}
-      bundleSavings={oliminiBundleOffer(site.products, site.collections, items).amount}
       freeShippingFrom={site.freeShippingFrom}
       onPay={onPay}
     />

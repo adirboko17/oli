@@ -10,7 +10,6 @@ import { catalogMenu, menuHref } from "@/lib/catalog-menu";
 import { productComingSoon } from "@/lib/product-launch";
 import { catalogLineSale, customerTags, giftPriceLabel, openGiftMax, productBlurb, productCardSub, productHref, productImage, productSoldOut, type CatalogProduct } from "@/lib/catalog-model";
 import { FF, fmt } from "@/lib/format";
-import { oliminiBundleOffer } from "@/lib/olimini-kits";
 import { freeShippingGap, isGiftLineId } from "@/lib/shipping";
 import { Hx } from "@/components/hx";
 import {
@@ -564,10 +563,9 @@ function shippingCompanions(products: CatalogProduct[], items: { id: string }[],
 function CartDrawer() {
   const site = useSite();
   const listTotal = site.items.reduce((a, x) => a + x.price * x.qty, 0);
-  const bundle = oliminiBundleOffer(site.products, site.collections, site.items);
-  const total = Math.max(0, Math.round((listTotal - bundle.amount) * 100) / 100);
+  const total = Math.max(0, Math.round(listTotal * 100) / 100);
   const digitalCart = site.items.length > 0 && site.items.every((item) => isGiftLineId(item.id));
-  const physicalTotal = Math.max(0, Math.round((site.items.reduce((sum, item) => isGiftLineId(item.id) ? sum : sum + item.price * item.qty, 0) - bundle.amount) * 100) / 100);
+  const physicalTotal = Math.max(0, Math.round((site.items.reduce((sum, item) => isGiftLineId(item.id) ? sum : sum + item.price * item.qty, 0)) * 100) / 100);
   const gap = digitalCart ? 0 : freeShippingGap(site.freeShippingFrom, physicalTotal);
   const companions = digitalCart ? [] : shippingCompanions(site.products, site.items, gap);
   const sales = new Map(site.items.map((item) => [item.id, catalogLineSale(site.products, item.id)]));
@@ -670,12 +668,6 @@ function CartDrawer() {
               )}
             </div>
             <div style={{ padding: "18px 24px calc(20px + env(safe-area-inset-bottom))", borderTop: "1px solid #F1E5DD", display: "flex", flexDirection: "column", gap: 14, background: "#FFFFFF" }}>
-              {bundle.parts.map((part) => (
-                <div key={part.label} style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", fontSize: 14, color: "#A85A3A" }}>
-                  <span>הנחת {part.label}</span>
-                  <span>−{fmt(part.amount)}</span>
-                </div>
-              ))}
               {saleSavings > 0 ? (
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, padding: "10px 14px", borderRadius: 14, background: "#F8EFE9", fontSize: 14, color: "#A85A3A", fontWeight: 600 }}>
                   <span>✓ מבצע {saleBadge} מופעל על הסל</span>

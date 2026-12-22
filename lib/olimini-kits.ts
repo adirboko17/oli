@@ -1,11 +1,10 @@
-import { productComingSoon } from "@/lib/product-launch";
 import type { CatalogCollection, CatalogProduct } from "@/lib/catalog-model";
 
-export const OLIMINI_KIT_PRICE = 219;
-/** Storely discount code that gives the kit saving on the real charge. When a price changes, change its amount in Storely too. */
-export const OLIMINI_KIT_CODE = "OLIMINI-KIT";
-export const OLIMINI_KIT_LABEL = "חבילת olimini";
-export const OLIMINI_TOGO_PRICE = 59.9;
+/**
+ * The full kit is sold as one Storely product: "Olimini Baby Ritual Box", which holds
+ * the same four products. Its price, stock and coupons all come from Storely.
+ */
+export const OLIMINI_KIT_PRODUCT_ID = "e0881e88-cf85-4d91-8fb9-d21ab9ec3b38";
 
 const subcategoryTagPrefix = "\u0001sub:";
 
@@ -69,31 +68,4 @@ export function oliminiShelfProducts(products: CatalogProduct[], collections: Ca
 
 export function moneyRound(value: number) {
   return Math.round(value * 100) / 100;
-}
-
-function unitQty(product: CatalogProduct, items: { id: string; qty: number }[]) {
-  const ids = new Set([product.id, ...product.variants.map((variant) => variant.id)]);
-  return items.reduce((sum, item) => ids.has(item.id) ? sum + item.qty : sum, 0);
-}
-
-function setSavings(members: CatalogProduct[], items: { id: string; qty: number }[], dealPrice: number, required: number) {
-  if (members.some(productComingSoon) || members.length !== required) return 0;
-  const sets = Math.min(...members.map((product) => unitQty(product, items)));
-  if (!Number.isFinite(sets) || sets < 1) return 0;
-  const full = members.reduce((sum, product) => sum + product.price, 0);
-  const cut = full - dealPrice;
-  if (cut <= 0) return 0;
-  // Storely gives the saving once per order, so one set is discounted.
-  return moneyRound(cut);
-}
-
-export function oliminiBundleOffer(products: CatalogProduct[], collections: CatalogCollection[], items: { id: string; qty: number }[]) {
-  const { main, toGo } = oliminiGroups(products, collections);
-  const kit = setSavings(main, items, OLIMINI_KIT_PRICE, 4);
-  const togo = toGo.length >= 2 ? setSavings(toGo, items, OLIMINI_TOGO_PRICE, toGo.length) : 0;
-  const parts = [
-    kit > 0 ? { label: OLIMINI_KIT_LABEL, amount: kit } : null,
-    togo > 0 ? { label: "Olimini To Go", amount: togo } : null,
-  ].filter((part): part is { label: string; amount: number } => Boolean(part));
-  return { amount: moneyRound(parts.reduce((sum, part) => sum + part.amount, 0)), label: parts.map((part) => part.label).join(" · "), parts };
 }

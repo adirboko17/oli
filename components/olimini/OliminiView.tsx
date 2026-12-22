@@ -4,7 +4,7 @@ import { productComingSoon } from "@/lib/product-launch";
 import { CatalogCard } from "@/components/cards";
 import { productBlurb, productCardSub, productHref, productImage, productSoldOut, type CatalogProduct } from "@/lib/catalog-model";
 import { fmt } from "@/lib/format";
-import { oliminiGroups, shelfLine } from "@/lib/olimini-kits";
+import { OLIMINI_KIT_PRODUCT_ID, oliminiGroups, shelfLine } from "@/lib/olimini-kits";
 import { useSite } from "@/components/site";
 import OliminiPage, { type MiniProduct } from "./OliminiPage";
 import type { ToGoProduct } from "./OliminiToGo";
@@ -48,6 +48,7 @@ function toGoCard(product: CatalogProduct): ToGoProduct {
 export function OliminiView() {
   const { products, collections, add } = useSite();
   const { main, toGo, related } = oliminiGroups(products, collections);
+  const kit = products.find((product) => product.id === OLIMINI_KIT_PRODUCT_ID);
   const addProduct = (id: string) => {
     const product = products.find((item) => item.id === id);
     if (!product) return;
@@ -57,6 +58,7 @@ export function OliminiView() {
     <OliminiPage
       shelf={shelfLine(main).map(toMini)}
       products={main.map(toMini)}
+      kit={kit ? toMini(kit) : undefined}
       toGo={toGo.map(toGoCard)}
       related={related.length ? (
         <section className="om-related">

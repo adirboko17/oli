@@ -2,7 +2,6 @@
 import Link from 'next/link';
 import { ProductLink, ComingSoonMark } from '@/components/product-launch';
 import type { ReactNode } from 'react';
-import { OLIMINI_KIT_PRICE, OLIMINI_TOGO_PRICE } from '@/lib/olimini-kits';
 import OliminiPromise from './OliminiPromise';
 import OliminiToGo, { type ToGoProduct } from './OliminiToGo';
 import './OliminiPage.css';
@@ -12,6 +11,8 @@ export type MiniProduct = { id: string; name: string; sub: string; price: number
 type Props = {
   shelf: MiniProduct[];
   products: MiniProduct[];
+  /** The gift box that holds all the products; the full-kit button adds it. */
+  kit?: MiniProduct;
   toGo: ToGoProduct[];
   related?: ReactNode;
   onAdd: (id: string) => void;
@@ -27,10 +28,7 @@ const FLOAT: [string, string, number, number, number, number][] = [
 const RISE: [string, number, number, number][] = [['20%', 18, 16, 0], ['62%', 24, 19, -6], ['38%', 12, 14, -10], ['88%', 16, 17, -3], ['8%', 22, 21, -13]];
 
 // olimini category page: hero with the wordmark and bubbles, the "החבילה של olimini" section (3 steps), and facts
-export default function OliminiPage({ shelf, products, toGo, related, onAdd, onAddToGo, formatPrice = n => '₪' + Math.round(n) }: Props) {
-  const kitReady = products.length === 4 && products.every((product) => !product.soldOut && !product.comingSoon);
-  const kitFull = products.reduce((sum, product) => sum + product.price, 0);
-  const toGoReady = toGo.length >= 2 && toGo.every((product) => !product.soldOut && !product.comingSoon);
+export default function OliminiPage({ shelf, products, kit, toGo, related, onAdd, onAddToGo, formatPrice = n => '₪' + Math.round(n) }: Props) {
   const eyebrow = products.length === 3 ? 'שלושה צעדים, רגע אחד שלכם' : 'הטיפוח של olimini';
 
   return (
@@ -100,16 +98,16 @@ export default function OliminiPage({ shelf, products, toGo, related, onAdd, onA
             ))}
           </div>
 
-          {kitReady ? (
-            <button className="om-all" onClick={() => products.forEach((product) => onAdd(product.id))}>
-              הוספת החבילה המלאה לסל · {formatPrice(OLIMINI_KIT_PRICE)}
-              {kitFull > OLIMINI_KIT_PRICE ? <s>{formatPrice(kitFull)}</s> : null}
+          {kit && !kit.soldOut && !kit.comingSoon ? (
+            <button className="om-all" onClick={() => onAdd(kit.id)}>
+              הוספת החבילה המלאה לסל · {formatPrice(kit.price)}
+              {kit.oldPrice ? <s>{formatPrice(kit.oldPrice)}</s> : null}
             </button>
           ) : null}
         </section>
       ) : null}
 
-      <OliminiToGo products={toGo} kitPrice={toGoReady ? OLIMINI_TOGO_PRICE : undefined} onAdd={onAddToGo} onAddKit={toGoReady ? () => toGo.forEach((product) => onAddToGo(product)) : undefined} formatPrice={formatPrice} />
+      <OliminiToGo products={toGo} onAdd={onAddToGo} formatPrice={formatPrice} />
       {related}
       <OliminiPromise />
     </main>
