@@ -48,6 +48,7 @@ export function PaymentReturn() {
   const site = useSite();
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   const [reason, setReason] = useState("");
+  const [received, setReceived] = useState(false);
 
   useEffect(() => {
     if (started.current) return;
@@ -75,9 +76,11 @@ export function PaymentReturn() {
           giftName?: string;
           metaEventId?: string;
           reason?: string;
+          received?: boolean;
         } | null;
         const number = body?.orderNumber == null ? "" : String(body.orderNumber).trim();
         if (!response.ok || !body?.ok || !number) {
+          setReceived(body?.received === true);
           setReason(typeof body?.reason === "string" ? body.reason : "לא הצלחנו לאשר את התשלום.");
           return;
         }
@@ -110,7 +113,13 @@ export function PaymentReturn() {
           physical,
         });
       })
-      .catch(() => setReason("לא התקבל אישור מהשרת. רענני את העמוד לפני ניסיון נוסף."));
+      .catch(() => {
+        const approved = new URLSearchParams(query).get("CCode")?.trim() === "0";
+        setReceived(approved);
+        setReason(approved
+          ? "התשלום התקבל אבל עדיין לא אושר אצלנו. אין צורך לשלם שוב, רענני את העמוד או חכי שניצור איתך קשר."
+          : "לא התקבל אישור מהשרת. רענני את העמוד לפני ניסיון נוסף.");
+      });
   }, [site]);
 
   if (receipt) {
@@ -144,9 +153,10 @@ export function PaymentReturn() {
   return (
     <main style={{ maxWidth: 720, margin: "0 auto", padding: "clamp(28px,6vw,56px) clamp(16px,4.5vw,32px) 72px", display: "flex", flexDirection: "column", gap: 16 }}>
       <span style={{ fontSize: 13, letterSpacing: ".14em", color: "#A85A3A", fontWeight: 600 }}>תשלום</span>
-      <h1 style={{ fontFamily: FF, fontWeight: 500, fontSize: "clamp(32px,6vw,48px)", letterSpacing: "-.02em" }}>{reason ? "התשלום לא הושלם" : "מאשרים את התשלום"}</h1>
+      <h1 style={{ fontFamily: FF, fontWeight: 500, fontSize: "clamp(32px,6vw,48px)", letterSpacing: "-.02em" }}>{received ? "התשלום התקבל" : reason ? "התשלום לא הושלם" : "מאשרים את התשלום"}</h1>
       <p style={{ fontSize: 17, lineHeight: 1.6, color: "#5E4844" }}>{reason || "רק עוד רגע, בודקים את האישור מול חברת הסליקה."}</p>
-      {reason ? <Link href="/checkout" style={{ alignSelf: "flex-start", background: "#3A2826", color: "#FBF5EF", borderRadius: 999, padding: "14px 26px", fontWeight: 600 }}>חזרה להזמנה</Link> : null}
+      {received ? <Link href="/" style={{ alignSelf: "flex-start", background: "#3A2826", color: "#FBF5EF", borderRadius: 999, padding: "14px 26px", fontWeight: 600 }}>חזרה לחנות</Link> : null}
+      {reason && !received ? <Link href="/checkout" style={{ alignSelf: "flex-start", background: "#3A2826", color: "#FBF5EF", borderRadius: 999, padding: "14px 26px", fontWeight: 600 }}>חזרה להזמנה</Link> : null}
     </main>
   );
 }

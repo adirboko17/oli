@@ -725,6 +725,8 @@ export async function completePayment(hostHeader: string | null, query: string) 
   if (!env || !hostname) {
     return { ok: false as const, reason: "החנות עדיין לא מחוברת להזמנות." };
   }
+  // Saved in its own call so the return survives even if completing the order times out.
+  await storelyRpc("note_storefront_payment_return", { tracking_key: env.trackingKey, hostname, query }, 5000);
   const { record, responseOk } = await storelyRpc("complete_storefront_payment", {
     tracking_key: env.trackingKey,
     hostname,
@@ -732,7 +734,17 @@ export async function completePayment(hostHeader: string | null, query: string) 
   }, 20000);
   const orderNumber = orderNumberOf(record);
   if (!responseOk || record?.ok !== true || !orderNumber) {
-    return { ok: false as const, reason: reasonOf(record) || "לא הצלחנו לאמת את התשלום." };
+    const approved = new URLSearchParams(query).get("CCode")?.trim() === "0";
+    const received = record?.received === true || (approved && !responseOk);
+    return {
+      ok: false as const,
+      received,
+      reason: reasonOf(record) && responseOk
+        ? reasonOf(record)
+        : received
+          ? "התשלום התקבל אבל עדיין לא אושר אצלנו. אין צורך לשלם שוב, ניצור איתך קשר בהקדם."
+          : "לא הצלחנו לאמת את התשלום.",
+    };
   }
   const receipt = record.receipt && typeof record.receipt === "object"
     ? record.receipt as Record<string, unknown>
