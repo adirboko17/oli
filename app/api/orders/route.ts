@@ -4,10 +4,11 @@ import { loadPublicCatalog } from "@/lib/catalog";
 import { finishPaidCheckout } from "@/lib/checkout-finish";
 import { CHECKOUT_COOKIE, checkoutCookieOptions, type PendingCheckout } from "@/lib/checkout-pending";
 import { isGiftLine, resolvePrice, storefrontLines } from "@/lib/checkout-lines";
+import { quoteWithKit } from "@/lib/kit-quote";
 import { moneyRound } from "@/lib/olimini-kits";
 import { isPickupZone } from "@/lib/shipping";
 import { createVisitorKey, validVisitorKey, VISITOR_COOKIE, visitorCookieOptions } from "@/lib/storely";
-import { beginPayment, loadShopShipping, quoteCheckout } from "@/lib/storely-shop";
+import { beginPayment, loadShopShipping } from "@/lib/storely-shop";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_RE = /^05\d{8}$/;
@@ -101,7 +102,10 @@ export async function POST(request: Request) {
   if (!digital && choice) {
     const quotedLines = storefrontLines(catalog.catalog.products, lines);
     if (!quotedLines.ok) return NextResponse.json({ ok: false, error: "price", message: "המוצר לא זמין להזמנה" }, { status: 400 });
-    const quoted = await quoteCheckout({
+    const { quoted, payCode: settledCode } = await quoteWithKit({
+      products: catalog.catalog.products,
+      collections: catalog.catalog.collections,
+      items: lines,
       hostHeader: request.headers.get("host"),
       shippingName: choice.name,
       lines: quotedLines.lines,
@@ -111,7 +115,7 @@ export async function POST(request: Request) {
     });
     if (!quoted.ok) return NextResponse.json({ ok: false, error: "quote", message: quoted.reason }, { status: 400 });
     payLines = quoted.lines;
-    payCode = quoted.bundleBlocked ? "" : coupon;
+    payCode = settledCode;
   }
 
   const jar = await cookies();

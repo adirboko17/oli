@@ -2,6 +2,9 @@ import { productComingSoon } from "@/lib/product-launch";
 import type { CatalogCollection, CatalogProduct } from "@/lib/catalog-model";
 
 export const OLIMINI_KIT_PRICE = 219;
+/** Storely discount code that gives the kit saving on the real charge. When a price changes, change its amount in Storely too. */
+export const OLIMINI_KIT_CODE = "OLIMINI-KIT";
+export const OLIMINI_KIT_LABEL = "חבילת olimini";
 export const OLIMINI_TOGO_PRICE = 59.9;
 
 const subcategoryTagPrefix = "\u0001sub:";
@@ -80,7 +83,8 @@ function setSavings(members: CatalogProduct[], items: { id: string; qty: number 
   const full = members.reduce((sum, product) => sum + product.price, 0);
   const cut = full - dealPrice;
   if (cut <= 0) return 0;
-  return moneyRound(cut * sets);
+  // Storely gives the saving once per order, so one set is discounted.
+  return moneyRound(cut);
 }
 
 export function oliminiBundleOffer(products: CatalogProduct[], collections: CatalogCollection[], items: { id: string; qty: number }[]) {
@@ -88,20 +92,8 @@ export function oliminiBundleOffer(products: CatalogProduct[], collections: Cata
   const kit = setSavings(main, items, OLIMINI_KIT_PRICE, 4);
   const togo = toGo.length >= 2 ? setSavings(toGo, items, OLIMINI_TOGO_PRICE, toGo.length) : 0;
   const parts = [
-    kit > 0 ? { label: "חבילת olimini", amount: kit } : null,
+    kit > 0 ? { label: OLIMINI_KIT_LABEL, amount: kit } : null,
     togo > 0 ? { label: "Olimini To Go", amount: togo } : null,
   ].filter((part): part is { label: string; amount: number } => Boolean(part));
   return { amount: moneyRound(parts.reduce((sum, part) => sum + part.amount, 0)), label: parts.map((part) => part.label).join(" · "), parts };
-}
-
-export function totalAfterOliminiBundle(input: {
-  merchandise: number;
-  shipping: number | null;
-  total: number;
-  savings: number;
-  saleLocked: boolean;
-}) {
-  const merchandise = moneyRound(input.merchandise - input.savings);
-  const total = moneyRound(input.total - input.savings);
-  return { merchandise, shipping: input.shipping, total };
 }
