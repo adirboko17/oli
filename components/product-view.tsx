@@ -9,6 +9,8 @@ import { BestLoop } from "@/components/best-loop";
 import { ProductBadges } from "@/components/cards";
 import ProductFAQ from "@/components/contact/ProductFAQ";
 import InciList from "@/components/product/InciList";
+import OliminiKitContents from "@/components/olimini/OliminiKitContents";
+import { OLIMINI_KIT_PRODUCT_ID } from "@/lib/olimini-kits";
 import { FF, fmt } from "@/lib/format";
 import { isGiftLineId } from "@/lib/shipping";
 import { Hx } from "@/components/hx";
@@ -328,6 +330,18 @@ export function ProductView({ product, related, initialGiftAmount }: { product: 
           </div>}
         </div>
       </section>
+
+      {product.id === OLIMINI_KIT_PRODUCT_ID ? (
+        <OliminiKitContents
+          products={products}
+          kitPrice={unit}
+          soldOut={soldOut}
+          onAdd={() => {
+            if (soldOut) return;
+            add({ id: variant?.id ?? product.id, name: product.title, sub: variant?.title || blurb, price: unit, image: productImage(product) }, 1);
+          }}
+        />
+      ) : null}
 
       {stories.length > 0 && <section style={{ background: "#FFFFFF" }}>
         <div style={{ maxWidth: 1320, margin: "0 auto", padding: "clamp(44px,9vw,80px) clamp(16px,4.5vw,32px)", display: "flex", flexDirection: "column", gap: 32 }}>

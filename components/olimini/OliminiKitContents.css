@@ -1,0 +1,60 @@
+/* Oli: "what's in the box" on the olimini kit product page */
+.okc { background:#fff; color:#3A2826; overflow-x:clip; }
+.okc__inner { max-width:1320px; margin:0 auto; padding:clamp(44px,8vw,88px) clamp(16px,4.5vw,32px); box-sizing:border-box; display:flex; flex-direction:column; }
+.okc__head { display:flex; flex-direction:column; gap:12px; max-width:620px; }
+.okc__title { margin:0; font-weight:400; letter-spacing:-.02em; font-size:clamp(36px,6vw,60px); line-height:1.05; }
+.okc__sub { margin:0; font-size:clamp(16px,1.8vw,18px); line-height:1.6; color:#5E4844; text-wrap:pretty; }
+
+/* The bottles stand taller than their cards, so each row leaves room above it */
+.okc__grid { --rise:56px; list-style:none; margin:8px 0 0; padding:0; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:24px; }
+.okc__card { margin-top:calc(var(--rise) + 20px); border-radius:28px; display:grid; grid-template-columns:minmax(0,38%) minmax(0,1fr); background:linear-gradient(180deg,#FBF1EB 0%,var(--tone) 100%); }
+
+/* Each card fades into the colour of its own label */
+.okc__card--sage { --tone:#DDE0C2; }
+.okc__card--caramel { --tone:#F0D3B6; }
+.okc__card--honey { --tone:#F1DDAE; }
+.okc__card--coral { --tone:#F7CDBE; }
+
+.okc__photo { position:relative; min-height:340px; }
+/* Sized by height: the photos have wide transparent sides that may run past the column */
+.okc__photo img { position:absolute; left:50%; bottom:14px; translate:-50% 0; width:auto; max-width:none; height:calc(100% - 14px + var(--rise)); pointer-events:none; transform-origin:center bottom; transition:transform .6s cubic-bezier(.2,.8,.2,1); }
+.okc__shadow { position:absolute; left:22%; right:22%; bottom:14px; height:16px; border-radius:50%; background:radial-gradient(closest-side,rgba(58,40,38,.28),transparent); filter:blur(4px); }
+@media (hover:hover) { .okc__card:hover .okc__photo img { transform:translateY(-8px) rotate(-2deg); } }
+
+.okc__body { min-width:0; display:flex; flex-direction:column; padding:28px 4px 24px 28px; }
+.okc__moment { font-size:14px; font-weight:600; color:#8C4527; }
+.okc__name { margin:6px 0 0; font-weight:500; font-size:clamp(23px,2.3vw,30px); line-height:1.15; letter-spacing:-.01em; }
+.okc__kind { margin-top:4px; font-size:15px; color:#5E4844; }
+.okc__text { margin:16px 0 0; font-size:16px; line-height:1.6; text-wrap:pretty; }
+.okc__ing { margin:12px 0 0; font-size:14px; line-height:1.55; color:#5E4844; }
+.okc__ing b { font-weight:600; color:#3A2826; }
+.okc__foot { margin-top:auto; padding-top:18px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px 16px; font-size:14px; color:#5E4844; }
+.okc__foot a { padding:8px 0; font-weight:600; color:#3A2826; text-decoration:underline; text-underline-offset:4px; text-decoration-thickness:1px; }
+.okc__foot a:hover { color:#8C4527; }
+
+.okc__total { margin-top:24px; padding:24px 28px; border-radius:28px; background:#3A2826; color:#fff; display:flex; align-items:center; justify-content:space-between; gap:20px 32px; }
+.okc__sum { display:flex; flex-direction:column; gap:4px; min-width:0; }
+.okc__save { font-size:clamp(24px,3vw,34px); line-height:1.15; letter-spacing:-.01em; }
+.okc__compare { font-size:15px; line-height:1.5; color:#EBD9CF; }
+.okc__btn { flex:0 0 auto; min-height:54px; padding:0 28px; border:0; border-radius:999px; background:#fff; color:#3A2826; font-family:inherit; font-size:17px; font-weight:600; cursor:pointer; transition:background .25s; }
+.okc__btn:hover { background:#F3D9C6; }
+.okc__btn:disabled { background:#E7D9D2; color:#6E5650; cursor:default; }
+.okc__btn:focus-visible { outline:2px solid #fff; outline-offset:3px; }
+
+@media (max-width:899px) {
+  .okc__grid { --rise:28px; grid-template-columns:minmax(0,1fr); }
+  .okc__card { margin-top:calc(var(--rise) + 14px); }
+  .okc__photo { min-height:300px; }
+}
+@media (max-width:599px) {
+  .okc__card { grid-template-columns:minmax(0,35%) minmax(0,1fr); border-radius:24px; }
+  .okc__body { padding:20px 2px 16px 18px; }
+  .okc__text { margin-top:12px; font-size:15px; }
+  .okc__foot { padding-top:12px; }
+  .okc__total { flex-direction:column; align-items:stretch; padding:22px 20px 20px; border-radius:24px; }
+  .okc__btn { width:100%; padding:0 16px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .okc__photo img { transition:none; }
+  .okc__card:hover .okc__photo img { transform:none; }
+}
