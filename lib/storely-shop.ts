@@ -31,6 +31,7 @@ type Quote =
       giftTitle: string;
       saleLocked: boolean;
       saleCustom: number;
+      freeShipping: boolean;
     }
   | { ok: false; reason: string };
 
@@ -223,6 +224,7 @@ export async function quoteStorefront(input: {
     giftTitle: typeof record.giftTitle === "string" ? record.giftTitle.trim() : "",
     saleLocked: record.saleLocked === true,
     saleCustom: amount(record.saleCustom) ?? 0,
+    freeShipping: record.freeShipping === true,
   };
 }
 
@@ -247,6 +249,7 @@ export type SettledQuote =
       addedGift: { variantId: string; quantity: number; title: string } | null;
       saleLocked: boolean;
       saleCustom: number;
+      freeShipping: boolean;
     }
   | { ok: false; reason: string };
 
@@ -273,6 +276,7 @@ export async function quoteCheckout(input: {
       addedGift: null,
       saleLocked: true,
       saleCustom: quoted.saleCustom,
+      freeShipping: quoted.freeShipping,
     };
   }
   if (quoted.bundleBlocked) {
@@ -288,6 +292,7 @@ export async function quoteCheckout(input: {
       addedGift: null,
       saleLocked: quoted.saleLocked,
       saleCustom: quoted.saleCustom,
+      freeShipping: quoted.freeShipping,
     };
   }
   if (!quoted.addGift) {
@@ -303,6 +308,7 @@ export async function quoteCheckout(input: {
       addedGift: null,
       saleLocked: quoted.saleLocked,
       saleCustom: quoted.saleCustom,
+      freeShipping: quoted.freeShipping,
     };
   }
   if (!VARIANT_ID.test(quoted.giftVariantId) || quoted.giftQuantity < 1 || quoted.giftQuantity > 99) {
@@ -327,6 +333,7 @@ export async function quoteCheckout(input: {
       addedGift: null,
       saleLocked: quoted.saleLocked,
       saleCustom: quoted.saleCustom,
+      freeShipping: quoted.freeShipping,
     };
   }
   return {
@@ -339,6 +346,7 @@ export async function quoteCheckout(input: {
     bundleBlocked: false,
     saleLocked: again.saleLocked,
     saleCustom: again.saleCustom,
+    freeShipping: again.freeShipping,
     lines,
     addedGift: { variantId: quoted.giftVariantId, quantity: quoted.giftQuantity, title: quoted.giftTitle },
   };

@@ -167,10 +167,11 @@ function Field({ label, optional, className = '', ...input }: { label: string; o
   );
 }
 
-type StoreQuote = { total: number; currency: string; shipping: number | null; discount: number; discountCode: string; saleLocked: boolean; saleCustom: number };
+type StoreQuote = { total: number; currency: string; shipping: number | null; discount: number; discountCode: string; saleLocked: boolean; saleCustom: number; freeShipping: boolean };
 type QuoteBody = {
   ok?: boolean; total?: number; currency?: string; shipping?: number | null; discount?: number; discountCode?: string;
   reason?: string; message?: string; bundleBlocked?: boolean; addedGift?: unknown; saleLocked?: boolean; saleCustom?: number;
+  freeShipping?: boolean;
 };
 
 function readAddedGift(value: unknown): CheckoutItem | null {
@@ -256,6 +257,7 @@ export default function CheckoutDetails({
     discountCode: typeof body?.discountCode === 'string' ? body.discountCode : '',
     saleLocked: body?.saleLocked === true,
     saleCustom: typeof body?.saleCustom === 'number' && Number.isFinite(body.saleCustom) ? body.saleCustom : 0,
+    freeShipping: body?.freeShipping === true,
   }), [currency]);
 
   const acceptQuote = useCallback((body: QuoteBody, sent: CheckoutItem[], code: string) => {
@@ -285,7 +287,8 @@ export default function CheckoutDetails({
   const physicalMerchandise = Math.max(0, Math.round((merchandise - giftMerchandise) * 100) / 100);
   const locked = quote?.saleLocked === true;
   const digital = items.length > 0 && items.every((item) => isGiftLineId(item.id));
-  const freeShipping = !locked && !digital && freeShippingFrom != null && physicalMerchandise >= freeShippingFrom;
+  // The quote checks the minimum after the coupon. The cart total only stands in until the quote arrives.
+  const freeShipping = !locked && !digital && (quote ? quote.freeShipping : freeShippingFrom != null && physicalMerchandise >= freeShippingFrom);
   const selected = shippingMethods.find((method) => method.name === shippingName) ?? null;
   const calcShip = selected?.name || shippingMethods[0]?.name || '';
   const quoteForChoice = !!quote && (digital || (!!selected && quoteShip === selected.name));

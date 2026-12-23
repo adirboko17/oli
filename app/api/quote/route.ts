@@ -96,5 +96,6 @@ export async function POST(request: Request) {
     addedGift,
     saleLocked: quoted.saleLocked,
     saleCustom: quoted.saleCustom,
+    freeShipping: quoted.freeShipping,
   });
 }
