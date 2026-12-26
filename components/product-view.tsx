@@ -117,15 +117,15 @@ export function ProductView({ product, related, initialGiftAmount }: { product: 
           <div className="pg-rail">
             <div className="pg-thumbs" ref={thumbsRef}>
               {(images.length ? images : [{ id: "ph", src: null, kind: "image" as const }]).map((item, index) => (
-                <button key={item.id} type="button" data-i={index} onClick={() => setThumb(index)} aria-label={"תמונה " + (index + 1)} style={{ aspectRatio: "4/5", padding: 0, borderRadius: 10, overflow: "hidden", border: "2px solid " + (thumb === index ? "#3A2826" : "transparent"), background: "#F6EEE8" }}>
-                  {item.src && item.kind === "video" ? <video src={item.src} muted playsInline preload="metadata" style={{ width: "100%", height: "100%", objectFit: thumbFit }} /> : null}
+                <button key={item.id} type="button" data-i={index} onClick={() => setThumb(index)} aria-label={"תמונה " + (index + 1)} style={{ position: "relative", aspectRatio: "4/5", padding: 0, borderRadius: 10, overflow: "hidden", border: "2px solid " + (thumb === index ? "#3A2826" : "transparent"), background: "#F6EEE8" }}>
+                  {item.src && item.kind === "video" ? <VideoStill url={item.src} fallback={productImage(product)} fit={thumbFit} /> : null}
                   {item.src && item.kind !== "video" ? <span style={{ display: "block", width: "100%", height: "100%", backgroundImage: `url("${item.src}")`, backgroundSize: thumbFit, backgroundRepeat: "no-repeat", backgroundPosition: "center" }} /> : null}
                 </button>
               ))}
             </div>
           </div>
           <div className="pg-main">
-            {active?.src && active.kind === "video" ? <video src={active.src} controls playsInline style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: thumb === 0 ? "contain" : "cover" }} /> : null}
+            {active?.src && active.kind === "video" ? <video key={active.src} src={active.src} poster={videoPoster(active.src)} controls playsInline preload="metadata" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: thumb === 0 ? "contain" : "cover" }} /> : null}
             {active?.src && active.kind !== "video" ? <span style={{ position: "absolute", inset: 0, backgroundImage: `url("${active.src}")`, backgroundSize: thumb === 0 ? "contain" : "cover", backgroundRepeat: "no-repeat", backgroundPosition: "center", mixBlendMode: thumb === 0 ? "darken" : "normal" }} /> : null}
             {!active?.src ? <span style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: FF, fontSize: "clamp(32px,6vw,56px)", textAlign: "center", padding: 24 }}>{product.title}</span> : null}
             <ProductBadges product={product} />
@@ -355,7 +355,7 @@ export function ProductView({ product, related, initialGiftAmount }: { product: 
           <div className="no-scroll" style={{ display: "flex", gap: 14, justifyContent: fewStories ? "center" : undefined, overflowX: fewStories ? "visible" : "auto", scrollSnapType: fewStories ? undefined : "x mandatory", margin: fewStories ? undefined : "0 calc(-1 * clamp(16px,4.5vw,32px))", paddingInline: fewStories ? undefined : "clamp(16px,4.5vw,32px)" }}>
             {stories.map((item, index) => (
               <button key={item.handle + index} type="button" onClick={() => setStory(index)} style={{ flex: "0 0 clamp(170px,42vw,240px)", aspectRatio: "9/16", position: "relative", border: 0, padding: 0, borderRadius: 14, overflow: "hidden", background: "#F3E6DE", scrollSnapAlign: "start", color: "#3A2826" }}>
-                {isStoryVideo(item.url) ? <StoryFrame url={item.url} /> : null}
+                {isStoryVideo(item.url) ? <VideoStill url={item.url} fallback={productImage(product)} /> : null}
                 <span style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center" }}><span style={{ width: 52, height: 52, borderRadius: "50%", background: "rgba(255,255,255,.9)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16, paddingLeft: 3 }}>▶</span></span>
                 {item.handle ? <span style={{ position: "absolute", right: 12, bottom: 12, fontSize: 13, fontWeight: 500, background: "rgba(255,255,255,.9)", borderRadius: 999, padding: "6px 12px" }}>{item.handle}</span> : null}
               </button>
@@ -559,41 +559,16 @@ function isStoryVideo(url: string) {
   return /\.(mp4|webm|mov)(\?|$)/i.test(url);
 }
 
-function StoryFrame({ url }: { url: string }) {
-  const ref = useRef<HTMLVideoElement>(null);
-  useEffect(() => {
-    const video = ref.current;
-    if (!video) return;
-    const prime = () => {
-      if (video.dataset.primed === "1") return;
-      video.dataset.primed = "1";
-      const pause = () => video.pause();
-      video.play().then(pause).catch(() => {
-        try { video.currentTime = 0.2; } catch { /* the card stays on the warm fallback */ }
-      });
-    };
-    if (!("IntersectionObserver" in window)) {
-      prime();
-      return;
-    }
-    const observer = new IntersectionObserver((entries) => {
-      if (!entries.some((entry) => entry.isIntersecting)) return;
-      prime();
-      observer.disconnect();
-    }, { rootMargin: "240px" });
-    observer.observe(video);
-    return () => observer.disconnect();
-  }, [url]);
-  return (
-    <video
-      ref={ref}
-      src={`${url}#t=0.2`}
-      muted
-      playsInline
-      preload="metadata"
-      style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", pointerEvents: "none" }}
-    />
-  );
+/** Still frame kept in public/video-posters, named after the video file. */
+function videoPoster(url: string) {
+  const file = (url.split("?")[0] ?? "").split("/").pop() ?? "";
+  return `/video-posters/${file.replace(/\.[^.]+$/, "")}.jpg`;
+}
+
+/** Shows a still instead of the video, so nothing is downloaded until it is opened. A video without a still shows the product image. */
+function VideoStill({ url, fallback, fit = "cover" }: { url: string; fallback: string | null; fit?: "cover" | "contain" }) {
+  const layers = [videoPoster(url), fallback].filter(Boolean).map((src) => `url("${src}")`).join(", ");
+  return <span aria-hidden style={{ position: "absolute", inset: 0, backgroundImage: layers, backgroundSize: fit, backgroundRepeat: "no-repeat", backgroundPosition: "center", pointerEvents: "none" }} />;
 }
 
 function StoryArrow({ dir }: { dir: "prev" | "next" }) {
