@@ -11,12 +11,12 @@ export type ProEventResult = { ok: true } | { ok: false; message: string };
 
 const SCHEDULE: { time: string; title: string; who?: string }[] = [
   { time: "10:15", title: "התכנסות, נשנושים ומינגלינג" },
-  { time: "10:35", title: "פתיחה והצגת המוצרים", who: "ליאור ועדי" },
+  { time: "10:35", title: "דברי פתיחה", who: "הצגת המוצרים המושקים בשילב" },
   { time: "10:45", title: "איך מגדלים תינוק", who: "שלומית שוסטר" },
   { time: "11:10", title: "אישה אחת, חמישה חדרי לידה, 200 שנה", who: "פרופ׳ אייל שיינר" },
   { time: "11:30", title: "הפסקה" },
   { time: "11:45", title: "טרנדומאניה 2027", who: "מורן רוזנבאום ונטלי זהר" },
-  { time: "12:25", title: "חלוקת מתנות בסניף שילב", who: "מתחת לבניין" },
+  { time: "12:25", title: "פינוקים והטבות בסניף שילב", who: "מתחת לבניין" },
 ];
 const waze = (place: string) => `https://waze.com/ul?q=${encodeURIComponent(place)}&navigate=yes`;
 // Exact map point of the car park entrance (access road from Yitzhak Rabin), not of the tower itself.
@@ -48,7 +48,7 @@ export function ProEventView({ onRegister, after }: { onRegister: Register; afte
       </section>
 
       <section className="pe-perks" aria-label="מה מחכה לכן">
-        <p><b>3</b>הרצאות</p><p><b>בראנץ׳</b>ופינוקים</p><p><b>מתנות</b>בשילב, בסוף האירוע</p>
+        <p><b>3</b>הרצאות</p><p><b>בראנץ׳</b>ומינגלינג</p><p><b>פינוקים</b>והטבות בשילב, בסוף האירוע</p>
       </section>
 
       <section className="pe-talks" aria-labelledby="talks-title">
@@ -99,6 +99,7 @@ export function ProEventView({ onRegister, after }: { onRegister: Register; afte
 
       <section className="pe-schedule" aria-labelledby="schedule-title">
         <h2 id="schedule-title">לו״ז הבוקר</h2>
+        <p className="pe-ontime">נתחיל בדיוק בזמן, ונשמח שתגיעו ב־10:15 כדי להספיק להתכבד ולהכיר.</p>
         <ol>
           {SCHEDULE.map((row) => (
             <li key={row.title}>
