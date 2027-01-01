@@ -734,6 +734,8 @@ export function Shell({ children, hello = "", quiz = null }: { children: ReactNo
   const site = useSite();
   const user = useOliUser();
   const first = useRef(true);
+  // The professionals' event page is a stand-alone invitation, without the shop header.
+  const landing = pathname === "/pro-event";
 
   useLayoutEffect(() => {
     if (first.current) return;
@@ -756,8 +758,7 @@ export function Shell({ children, hello = "", quiz = null }: { children: ReactNo
     <div dir="rtl" style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
       <div className="chrome-clear top" aria-hidden />
       <div className="chrome-clear bottom" aria-hidden />
-      <Promo />
-      <Header hello={hello} />
+      {landing ? null : <><Promo /><Header hello={hello} /></>}
       <div style={{ flex: 1, display: "flex", flexDirection: "column" }}>{children}</div>
       <SiteFooter hello={hello} />
       <SearchOverlay />
@@ -765,7 +766,7 @@ export function Shell({ children, hello = "", quiz = null }: { children: ReactNo
       <CartDrawer />
       <A11yWidget />
       <PromoFivePercent
-        hidden={pathname === "/contact" || pathname.startsWith("/checkout") || !!user || site.menu || site.search || site.account || site.cartOpen}
+        hidden={pathname === "/contact" || landing || pathname.startsWith("/checkout") || !!user || site.menu || site.search || site.account || site.cartOpen}
         onShop={() => router.push("/products")}
         flow={quiz}
       />

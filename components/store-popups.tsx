@@ -107,7 +107,8 @@ export function StorePopups({ popups }: { popups: StorefrontPopup[] }) {
   }, [pathname]);
 
   useEffect(() => {
-    if (blocked || visible.current) return;
+    // /pro-event has its own form; its Storely popup only stores the registrations.
+    if (blocked || visible.current || pathname === "/pro-event") return;
     const width = window.innerWidth;
     const chosen = popups.find((popup) => popupMatchesPage(popup, pathname) && popupMatchesDevice(popup, width) && popupInWindow(popup) && !popupAlreadySeen(popup));
     if (!chosen) return;
