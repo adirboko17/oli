@@ -19,8 +19,8 @@ const SCHEDULE: { time: string; title: string; who?: string }[] = [
   { time: "12:25", title: "חלוקת מתנות בסניף שילב", who: "מתחת לבניין" },
 ];
 const waze = (place: string) => `https://waze.com/ul?q=${encodeURIComponent(place)}&navigate=yes`;
-// Exact map point of the building, so navigation does not depend on a name search.
-const BUILDING = "https://waze.com/ul?ll=32.0912753,34.8629535&navigate=yes";
+// Exact map point of the car park entrance (access road from Yitzhak Rabin), not of the tower itself.
+const CAR_PARK = "https://waze.com/ul?ll=32.0907165,34.8628279&navigate=yes";
 const CALENDAR = `https://calendar.google.com/calendar/render?${new URLSearchParams({
   action: "TEMPLATE", text: "אירוע השקה והעשרה · Oli ומתפתחים ביחד", dates: "20270107T101500/20270107T124500",
   ctz: "Asia/Jerusalem", location: "מגדלי גלובל טאוור, פתח תקווה, קומה 19, משרדי Treedis",
@@ -116,12 +116,12 @@ export function ProEventView({ onRegister, after }: { onRegister: Register; afte
         <div className="pe-place">
           <h3>מגדלי גלובל טאוור, פתח תקווה</h3>
           <p>קומה 19, משרדי Treedis<br />ברכבת הקלה: תחנת שחם, הקו האדום</p>
-          <a className="pe-btn" href={BUILDING} target="_blank" rel="noopener">ניווט ב־Waze</a>
+          <a className="pe-btn" href={CAR_PARK} target="_blank" rel="noopener">ניווט ב־Waze</a>
         </div>
         <h3>חניה</h3>
         <ul>
-          <li><b>חניון גלובל טאוור, חניון הבניין</b><span>אפשר לקבל מדבקת חניה לשעתיים. החניה על בסיס מקום פנוי.</span><a href={BUILDING} target="_blank" rel="noopener">ניווט</a></li>
-          <li><b>חניון יכין סנטר</b><span>חינם, כ־10 דקות הליכה.</span><a href={waze("חניון יכין סנטר פתח תקווה")} target="_blank" rel="noopener">ניווט</a></li>
+          <li><b>חניון גלובל טאוור, חניון הבניין</b><span>אפשר לקבל מדבקת חניה לשעתיים. החניה על בסיס מקום פנוי.</span><a href={CAR_PARK} target="_blank" rel="noopener">ניווט</a></li>
+          <li><b>חניון יכין סנטר</b><span>חינם, 7 דק׳ הליכה.</span><a href={waze("חניון יכין סנטר פתח תקווה")} target="_blank" rel="noopener">ניווט</a></li>
           <li><b>חניון בסר</b><span>בתשלום, מעבר לכביש.</span><a href={waze("חניון בסר פתח תקווה")} target="_blank" rel="noopener">ניווט</a></li>
         </ul>
       </section>
