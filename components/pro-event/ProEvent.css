@@ -37,11 +37,8 @@
 .pe-talk details[open] summary { display: none; }
 .pe-talk details p + p { margin-top: 10px; }
 
-.pe-talk--birth { background: #4A2A26; color: #FBEFE8; }
-.pe-talk--birth .pe-art { padding-top: 22px; }
-.pe-talk--birth .pe-art img { width: 210px; height: 210px; border-radius: 50%; object-fit: cover; margin: 14px auto 0; }
-.pe-years { display: flex; justify-content: center; align-items: center; gap: 12px; font-size: clamp(50px, 15.5vw, 72px); font-weight: 700; line-height: 1; letter-spacing: -.04em; color: #D9A080; }
-.pe-years i { width: 26px; height: 3px; background: currentColor; }
+.pe-talk--birth { --card: #4A2A26; background: #4A2A26; color: #FBEFE8; }
+.pe-talk--birth .pe-art svg { display: block; width: 100%; }
 
 .pe-talk--trend { background: #0B0A0A; color: #fff; }
 .pe-talk--trend .pe-art::after { content: ""; position: absolute; inset: 55% 0 0; background: linear-gradient(transparent, #0B0A0A); }
@@ -52,9 +49,9 @@
 .pe-talk--trend .pe-sub { text-align: center; }
 .pe-talk--trend summary, .pe-talk--trend .pe-who b { color: #FF8376; }
 
-.pe-talk--baby { background: #F6CFC6; }
+.pe-talk--baby { --card: #F6CFC6; background: #F6CFC6; }
 .pe-scene { height: 250px; object-fit: cover; object-position: 62% 50%; }
-.pe-art .pe-face { width: 128px; height: 128px; border-radius: 50%; border: 5px solid #F6CFC6; margin: -64px 18px 0 auto; position: relative; }
+.pe-art .pe-face { width: 128px; height: 128px; border-radius: 50%; border: 5px solid var(--card); margin: -64px 18px 0 auto; position: relative; }
 
 .pe-schedule ol { list-style: none; margin: 10px 0 0; padding: 0; }
 .pe-schedule li { display: grid; grid-template-columns: 52px 1fr; gap: 12px; align-items: baseline; padding: 8px 0; line-height: 1.35; font-size: 16px; }
@@ -94,11 +91,9 @@
   .pe-hero .pe-btn, .pe-place .pe-btn { width: auto; }
   .pe > .pe-talks { max-width: 960px; }
   .pe-talk { display: grid; grid-template-columns: 1fr 1fr; align-items: center; }
-  .pe-talk--birth .pe-art { padding: 32px 0; }
-  .pe-talk--birth .pe-art img { width: 270px; height: 270px; }
   .pe-talk--trend .pe-art, .pe-talk--trend .pe-art img { height: 100%; object-fit: cover; }
   .pe-talk--trend .pe-body { margin-top: 0; padding-top: 26px; }
-  .pe-talk--baby .pe-art { align-self: start; padding-bottom: 28px; }
+  .pe-talk--baby .pe-art, .pe-talk--birth .pe-art { align-self: start; padding-bottom: 28px; }
   .pe-scene { height: 290px; }
   .pe-art .pe-face { width: 170px; height: 170px; margin-top: -85px; }
   .pe-place .pe-btn { display: inline-flex; }

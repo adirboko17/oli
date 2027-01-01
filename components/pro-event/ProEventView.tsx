@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ChangeEvent, type FormEvent } from "react";
+import { FiveRooms } from "./FiveRooms";
 import "./ProEvent.css";
 
 export type ProEventRegistration = {
@@ -68,8 +69,8 @@ export function ProEventView({ onRegister, after }: { onRegister: Register; afte
 
         <article className="pe-talk pe-talk--birth">
           <div className="pe-art">
-            <p className="pe-years" dir="ltr" aria-hidden><span>1846</span><i /><span>2050</span></p>
-            <img src="/assets/pro-event/eyal.jpg" alt="פרופ׳ אייל שיינר" />
+            <FiveRooms />
+            <img className="pe-face" src="/assets/pro-event/eyal.jpg" alt="פרופ׳ אייל שיינר" />
           </div>
           <div className="pe-body">
             <h3>אישה אחת, חמישה חדרי לידה, 200 שנה</h3>
