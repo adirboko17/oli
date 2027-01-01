@@ -54,7 +54,10 @@ export function ProEventView({ onRegister, after }: { onRegister: Register; afte
         <h2 id="talks-title">ההרצאות</h2>
 
         <article className="pe-talk pe-talk--baby">
-          <div className="pe-art"><img src="/assets/pro-event/shlomit.jpg" alt="שלומית שוסטר מחזיקה תינוק" /></div>
+          <div className="pe-art">
+            <img className="pe-scene" src="/assets/pro-event/baby-carry.jpg" alt="אישה נושאת תינוק על הגב במנשא בד צבעוני" />
+            <img className="pe-face" src="/assets/pro-event/shlomit.jpg" alt="שלומית שוסטר" />
+          </div>
           <div className="pe-body">
             <h3>איך מגדלים תינוק</h3>
             <p className="pe-sub">מסע בין זמן לתרבות</p>
