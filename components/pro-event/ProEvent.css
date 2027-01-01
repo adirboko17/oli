@@ -66,10 +66,12 @@
 .pe-field { display: flex; flex-direction: column; gap: 4px; font-size: 16px; font-weight: 600; }
 .pe-field input { height: 54px; border: 1px solid #B99C8E; border-radius: 12px; padding: 0 14px; font: inherit; font-size: 17px; font-weight: 400; color: inherit; background: #fff; width: 100%; }
 .pe-field input[type="tel"], .pe-field input[type="email"] { direction: ltr; text-align: right; }
-.pe-field input[aria-invalid="true"], .pe-register fieldset.is-err { border-color: #B3261E; box-shadow: 0 0 0 1px #B3261E; }
-.pe-register fieldset { margin: 0; min-width: 0; border: 1px solid #B99C8E; border-radius: 12px; padding: 2px 14px 6px; display: grid; grid-template-columns: 1fr 1fr; }
-.pe-register legend { font-size: 16px; font-weight: 600; padding: 0 4px; }
-.pe-register fieldset label, .pe-check { display: flex; align-items: center; gap: 10px; min-height: 44px; line-height: 1.4; }
+.pe-field input[aria-invalid="true"], .pe-options.is-err { border-color: #B3261E; box-shadow: 0 0 0 1px #B3261E; }
+/* A plain box, not fieldset/legend: Safari breaks the legend inside a grid fieldset. */
+.pe-choice p { margin: 0 0 4px; font-size: 16px; font-weight: 600; }
+.pe-options { border: 1px solid #B99C8E; border-radius: 12px; padding: 4px 14px; display: flex; }
+.pe-options label { flex: 1; }
+.pe-options label, .pe-check { display: flex; align-items: center; gap: 10px; min-height: 44px; line-height: 1.4; }
 .pe-check { font-size: 16px; }
 .pe-check small { display: block; font-size: 14px; color: var(--soft); }
 .pe-register input[type="radio"], .pe-register input[type="checkbox"] { width: 22px; height: 22px; margin: 0; flex: none; accent-color: var(--ink); }

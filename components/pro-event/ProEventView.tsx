@@ -186,11 +186,13 @@ function Form({ onRegister, after }: { onRegister: Register; after: boolean }) {
       {field("name", "שם מלא", "text", "name")}
       {field("phone", "טלפון", "tel", "tel")}
       {field("email", "מייל", "email", "email")}
-      {!after && <><fieldset className={errs.sticker ? "is-err" : ""}>
-        <legend>צריכה מדבקת חניה לרכב?</legend>
+      {!after && <><div className="pe-choice" role="radiogroup" aria-labelledby="sticker-label">
+        <p id="sticker-label">צריכה מדבקת חניה לרכב?</p>
+        <div className={errs.sticker ? "pe-options is-err" : "pe-options"}>
         <label><input type="radio" name="sticker" value="yes" checked={v.sticker === "yes"} onChange={change("sticker")} />כן</label>
         <label><input type="radio" name="sticker" value="no" checked={v.sticker === "no"} onChange={change("sticker")} />לא</label>
-      </fieldset>
+        </div>
+      </div>
       <p className="pe-note">המדבקה לשעתיים, והחניה על בסיס מקום פנוי.</p></>}
       <label className="pe-check"><input type="checkbox" checked={v.updates} onChange={change("updates")} /><span>אשמח לקבל את העדכונים וההטבות מהאירוע<small>ניתן להסיר בכל עת</small></span></label>
       {message && <p className="pe-err" role="alert">{message}</p>}
